@@ -36,6 +36,7 @@ tests.
 | `lombik scaffold <model> <fields...>` | Model + migration + CRUD pages + menu link + tests. |
 | `lombik model <model> <fields...>` | Just the model. |
 | `lombik crud <model>` | CRUD pages for an existing model. |
+| `lombik update [--dry-run]` | Bring an existing app's framework files up to the installed lombik. Never overwrites your edits. |
 | `lombik destroy <model> [--keep-model]` | Undo a scaffold: pages, templates, tests, menu link and the model. Refuses if other models still point to it. |
 | `lombik relate <parent> <child> [one-to-many\|one-to-one\|many-to-many] [--as name]` | Link two models. |
 | `lombik module <name>` | Empty blueprint with a page. |
@@ -302,6 +303,29 @@ def new_invoice():
 Pages stay thin. Put logic in `services.py` and return `Result(success, data, message)`.
 
 ---
+
+## Updating an existing app
+
+```bash
+pip install -U lombik
+lombik update --dry-run    # see what would change
+lombik update
+lombik migrate "lombik update"   # only if it says models changed
+lombik test
+```
+
+lombik owns a few framework files in your app (`application/`, `static/lombik/`,
+`templates/macros.html`, `tests/conftest.py`) and remembers how they looked when it
+wrote them (`.lombik/manifest.json`, commit it). On update:
+
+- **Files you never edited** are replaced with the new version.
+- **Files you edited** are kept. If lombik changed them too, the new version is written
+  next to yours as `<file>.lombik-new` for you to merge.
+- **New files** are added. Files you deleted stay deleted.
+
+Your models, pages, templates and config are yours and aren't touched, apart from small
+listed additions a release needs (5.1 adds `User.api_token_hash`). Apps made with 5.0
+have no manifest; `update` then compares against the 5.0.0 files.
 
 ## Databases
 

@@ -217,6 +217,46 @@ def page(module, name):
     ok(f"Page at {url}")
 
 
+@cli.command()
+@click.option("--dry-run", is_flag=True, help="Show what would change without writing anything.")
+def update(dry_run):
+    """Update this app's framework files to the installed lombik version.
+
+    Files you never edited are replaced. Files you edited are kept; if lombik
+    changed them too, the new version is saved next to them as <file>.lombik-new.
+    """
+    from . import __version__
+    from . import update as up
+
+    root = find_root()
+    report = up.run(root, apply=not dry_run)
+    verb = "Would" if dry_run else ""
+    click.echo(f"lombik {report.from_version} -> {__version__}"
+               + (" (no manifest found, assuming the app started from 5.0.0)" if report.assumed_baseline else ""))
+    for label, items, colour in (("added", report.added, "green"), ("updated", report.updated, "green"),
+                                 ("kept (your changes)", report.kept, None), ("left deleted", report.skipped_deleted, None)):
+        for rel in items:
+            click.echo(click.style(f"  {label:<20}", fg=colour) + rel)
+    for rel in report.conflicts:
+        click.echo(click.style("  merge needed        ", fg="yellow") + f"{rel}  (new version in {rel}{up.NEW_SUFFIX})")
+    for change in report.model_changes:
+        click.echo(click.style("  model               ", fg="cyan") + change)
+    if report.requirements:
+        hint("Add to requirements.txt: " + ", ".join(report.requirements))
+    if not report.changed:
+        ok("Already up to date.")
+        return
+    if dry_run:
+        hint(f"{verb} change the files above. Run without --dry-run to apply.")
+        return
+    ok("Updated.")
+    if report.model_changes:
+        hint('Models changed: run lombik migrate "lombik update"')
+    if report.conflicts:
+        hint(f"Merge each *{up.NEW_SUFFIX} file into yours, then delete it.")
+    hint("Then run: lombik test")
+
+
 # ---------------------------------------------------------------- database
 def _migrate(root, message):
     result = run_flask(["db", "migrate", "-m", message], root=root, quiet=True)

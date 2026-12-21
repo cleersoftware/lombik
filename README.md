@@ -324,7 +324,7 @@ wrote them (`.lombik/manifest.json`, commit it). On update:
 - **New files** are added. Files you deleted stay deleted.
 
 Your models, pages, templates and config are yours and aren't touched, apart from small
-listed additions a release needs (5.1 adds `User.api_token_hash`). Apps made with 5.0
+listed additions a release needs (5.0.1 adds `User.api_token_hash`). Apps made with 5.0
 have no manifest; `update` then compares against the 5.0.0 files.
 
 ## Databases

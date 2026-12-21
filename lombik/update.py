@@ -79,7 +79,7 @@ def _add_api_token_column(root, apply):
     return "models/users.py: add User.api_token_hash (for --api tokens)"
 
 
-STEPS = [("5.1.0", _add_api_token_column)]
+STEPS = [("5.0.1", _add_api_token_column)]
 
 
 def _version(v):

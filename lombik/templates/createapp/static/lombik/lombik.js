@@ -900,6 +900,16 @@
     });
   }
 
+  /* Where an element sits in the layout, ignoring an in-flight FLIP transform. */
+  function layoutRect(el) {
+    var r = el.getBoundingClientRect();
+    var t = getComputedStyle(el).transform;
+    if (!t || t === 'none' || !window.DOMMatrixReadOnly) return r;
+    var m = new DOMMatrixReadOnly(t);
+    return { left: r.left - m.m41, right: r.right - m.m41, top: r.top - m.m42, bottom: r.bottom - m.m42,
+      width: r.width, height: r.height };
+  }
+
   function findItem(target) {
     var el = target;
     while (el && el.parentElement && !isList(el.parentElement)) el = el.parentElement;
@@ -935,6 +945,7 @@
   // Once a touch drag starts, stop the page from scrolling under the finger.
   document.addEventListener('touchmove', function (e) { if (drag && !drag.keyboard) e.preventDefault(); }, { passive: false });
   document.addEventListener('contextmenu', function (e) { if (pending || drag) e.preventDefault(); });
+  document.addEventListener('selectstart', function (e) { if (pending || drag) e.preventDefault(); });
   document.addEventListener('dragstart', function (e) {
     if (e.target.closest && e.target.closest('[sortable] > *, [draggable-free]')) e.preventDefault();
   });
@@ -1090,8 +1101,7 @@
     var ref = null;
     for (var i = 0; i < siblings.length; i++) {
       var c = siblings[i];
-      if (c._lkFlipping) continue;
-      var r = c.getBoundingClientRect();
+      var r = layoutRect(c);
       var before = axis === 'x' ? d.x < r.left + r.width / 2
         : axis === 'y' ? d.y < r.top + r.height / 2
         : d.y < r.top || (d.y <= r.bottom && d.x < r.left + r.width / 2);

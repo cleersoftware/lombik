@@ -4,30 +4,31 @@
  * (Using a CDN? Allow it in CONTENT_SECURITY_POLICY in config.py.)
  *
  * The components (menus, dropdowns, toasts, drag, charts) read the --lk-*
- * variables from lombik.css, e.g.  :root { --lk-accent: #6f80c9; }
+ * variables from lombik.css, e.g.  :root { --lk-accent: #ff6b5a; }
  */
 :root {
   color-scheme: light dark;
-  --bg: #ffffff;
-  --surface: #f6f7fa;
-  --text: #18191d;
-  --muted: #63666e;
-  --line: #e3e4e9;
-  --line-strong: #c8cad1;
-  --accent: #a5b2f7;          /* solid periwinkle: fills with dark text */
-  --accent-strong: #8f9ef3;
-  --accent-ink: #3445b0;      /* links */
-  --danger: #d4583a;
-  --pastel-ok: #b9e6c8;
-  --pastel-warn: #f8e0a0;
-  --pastel-bad: #f8c3b4;
-  --pastel-info: #cfd6fb;
+  --bg: #f9f9f8;
+  --surface: #ffffff;
+  --text: #444444;
+  --muted: #a19d9d;
+  --line: #e8e6e3;
+  --line-strong: #d3d0cc;
+  --accent: #ff6b5a;          /* brand coral */
+  --accent-strong: #f25a48;
+  --accent-ink: #444444;      /* links stay ink, coral on hover */
+  --danger: #e0503e;
+  --pastel-ok: #dcefe3;
+  --pastel-warn: #f8ebc9;
+  --pastel-bad: #ffe1dc;
+  --pastel-info: #eceae7;
   --hair: 1px;
 }
 @media (min-resolution: 2dppx) { :root { --hair: .5px; } }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #16171b; --surface: #1d1f24; --text: #f1f2f5; --muted: #a2a5ae; --line: #2e3038; --line-strong: #464955;
-    --accent: #a5b2f7; --accent-strong: #b6c1fa; --accent-ink: #b9c4ff; --danger: #f08f74; }
+  :root { --bg: #1c1b1a; --surface: #242321; --text: #e6e4e1; --muted: #8e8a86; --line: #302e2c; --line-strong: #45423f;
+    --accent: #ff7a6a; --accent-strong: #ff8b7d; --accent-ink: #e6e4e1; --danger: #ff8170;
+    --pastel-ok: #23382b; --pastel-warn: #3d3420; --pastel-bad: #43241f; --pastel-info: #2d2b29; }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -39,7 +40,8 @@ body {
 }
 main { max-width: 1000px; margin: 0 auto; padding: 52px 32px 96px; }
 a { color: var(--accent-ink); text-decoration: none; }
-a:hover { text-decoration: underline; text-decoration-thickness: var(--hair); text-underline-offset: 3px; }
+a:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: var(--hair); text-underline-offset: 3px; }
+top-menu { background: var(--bg); }
 h1 { font-size: 26px; font-weight: 300; letter-spacing: -.015em; margin: 0; }
 h2 { font-size: 15px; font-weight: 400; }
 strong, b { font-weight: 500; }
@@ -52,7 +54,7 @@ pre { background: var(--surface); border-radius: 8px; padding: 14px 16px; overfl
 .page-header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .toolbar { display: flex; gap: 14px; align-items: center; margin: 26px 0 16px; }
 .toolbar a, .actions a, .actions button { color: var(--muted); font-size: 13px; }
-.toolbar a:hover, .actions a:hover, .actions button:hover { color: var(--accent-ink); }
+.toolbar a:hover, .actions a:hover, .actions button:hover { color: var(--accent); }
 .actions { display: flex; gap: 14px; justify-content: flex-end; align-items: center; white-space: nowrap; }
 
 /* buttons: flat pastel fills */
@@ -61,7 +63,7 @@ button, [role="button"] {
   font: inherit; color: var(--text); cursor: pointer; text-decoration: none;
 }
 button[type="submit"], .page-header [role="button"] {
-  background: var(--accent); color: #14162a; padding: 8px 16px; border-radius: 8px; font-weight: 400;
+  background: var(--accent); color: #ffffff; padding: 8px 16px; border-radius: 8px; font-weight: 500;
 }
 button[type="submit"]:hover, .page-header [role="button"]:hover { background: var(--accent-strong); text-decoration: none; }
 
@@ -71,12 +73,12 @@ button[type="submit"]:hover, .page-header [role="button"]:hover { background: va
 .field label { font-size: 12px; color: var(--muted); letter-spacing: .02em; }
 .field small { color: var(--muted); font-size: 12px; }
 .field .error, .form-error { color: var(--danger); font-size: 12px; }
-.form-error { background: var(--pastel-bad); color: #4a160a; padding: 10px 14px; border-radius: 8px; }
+.form-error { background: var(--pastel-bad); color: var(--danger); padding: 10px 14px; border-radius: 8px; }
 input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea {
   width: 100%; padding: 7px 0; font: inherit; color: inherit; background: transparent;
   border: 0; border-bottom: var(--hair) solid var(--line-strong); border-radius: 0;
 }
-input:focus, select:focus, textarea:focus { outline: none; border-bottom-color: var(--text); }
+input:focus, select:focus, textarea:focus { outline: none; border-bottom-color: var(--accent); }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: .7; }
 [aria-invalid="true"] { border-bottom-color: var(--danger) !important; }
 .field-checkbox label { color: var(--text); font-size: 14px; display: flex; gap: 10px; align-items: center; }
@@ -101,10 +103,10 @@ dl.details dd { margin: 0; }
 
 /* solid pastel pills with dark text: <span class="pill ok">active</span> (ok / warn / bad / info) */
 .pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 400; background: var(--line); color: var(--text); }
-.pill.ok { background: var(--pastel-ok); color: #0f3a20; }
-.pill.warn { background: var(--pastel-warn); color: #4a3600; }
-.pill.bad { background: var(--pastel-bad); color: #4a160a; }
-.pill.info { background: var(--pastel-info); color: #1c2766; }
+.pill.ok { background: var(--pastel-ok); color: #2f6b45; }
+.pill.warn { background: var(--pastel-warn); color: #7a5c12; }
+.pill.bad { background: var(--pastel-bad); color: #c23f2e; }
+.pill.info { background: var(--pastel-info); color: var(--text); }
 
 /* phones: tables become simple stacked rows */
 @media (max-width: 640px) {

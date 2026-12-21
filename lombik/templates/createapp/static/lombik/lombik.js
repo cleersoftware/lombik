@@ -508,6 +508,13 @@
       img.src = host.getAttribute('logo');
       img.alt = '';
       a.appendChild(img);
+    } else if (host.getAttribute('brand') || host.getAttribute('mark')) {
+      // No logo: a soft rounded square with the initial (mark="DP" to choose the letters).
+      var mark = document.createElement('span');
+      mark.className = 'lk-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      mark.textContent = (host.getAttribute('mark') || host.getAttribute('brand').trim().charAt(0)).toUpperCase().slice(0, 2);
+      a.appendChild(mark);
     }
     if (host.getAttribute('brand')) {
       var span = document.createElement('span');

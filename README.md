@@ -152,7 +152,7 @@ keep working after HTMX swaps. They have no hard-coded look: override the
 </top-menu>
 ```
 
-The menu is sticky and blurred, and highlights the current page. Groups open as
+The menu is sticky and highlights the current page. Without a `logo`, the brand shows its initial in a soft rounded square (`mark="AC"` picks the letters). Groups open as
 flyouts. It becomes a hamburger with a slide-down panel on phones, or whenever
 the links don't fit. `autohide` hides it on scroll down. `end` pushes items to
 the right.

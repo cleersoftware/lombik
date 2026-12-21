@@ -1,38 +1,25 @@
-from pathlib import Path
+"""Finds every blueprint in blueprints/ and registers it. Nothing to wire up by hand.
+
+blueprints/core is mounted at "/", everything else at "/<folder name>"
+unless the Blueprint sets its own url_prefix.
+"""
 import importlib
+from pathlib import Path
+
+from flask import Blueprint
 
 
-def register_blueprints(app):
-    base_path = Path(__file__).resolve().parent.parent
-    blueprints_path = base_path / "blueprints"
+def register(app):
+    root = Path(app.root_path) / "blueprints"
+    for folder in sorted(p for p in root.iterdir() if (p / "__init__.py").exists()):
+        package = importlib.import_module(f"blueprints.{folder.name}")
+        for file in sorted(folder.glob("*.py")):
+            if file.stem != "__init__":
+                importlib.import_module(f"blueprints.{folder.name}.{file.stem}")
 
-    for blueprint_dir in blueprints_path.iterdir():
-
-        if not blueprint_dir.is_dir():
-            continue
-
-        module_name = blueprint_dir.name  # core, settings, etc
-
-        # import blueprint
-        bp_module = importlib.import_module(f"blueprints.{module_name}")
-
-        # import all route files AFTER blueprint exists
-        for file in blueprint_dir.glob("*.py"):
-            if file.name == "__init__.py":
-                continue
-
-            importlib.import_module(
-                f"blueprints.{module_name}.{file.stem}"
-            )
-
-        # 3. register blueprint
-        for attr in dir(bp_module):
-            if not attr.endswith("_bp"):
-                continue
-
-            bp = getattr(bp_module, attr)
-
-            name = bp.name.replace("_bp", "")
-            url_prefix = "/" if name == "core" else f"/{name}"
-
-            app.register_blueprint(bp, url_prefix=url_prefix)
+        for value in vars(package).values():
+            if isinstance(value, Blueprint):
+                prefix = value.url_prefix
+                if prefix is None:
+                    prefix = "" if folder.name == "core" else f"/{folder.name}"
+                app.register_blueprint(value, url_prefix=prefix)

@@ -1,98 +1,45 @@
-from application.forms import (
-    Form,
-    InputField,
-    SelectField,
-    CheckboxField,
-)
-
-from application.utils import get_countries
-
-class LoginForm(Form):
-    def __init__(self):
-        super().__init__([
-            InputField(
-                name="email",
-                label="Email",
-                field_type="email",
-                required=True,
-                min_length=5,
-                max_length=120,
-                autocomplete="email",
-                placeholder="you@example.com",
-            ),
-            InputField(
-                name="password",
-                label="Password",
-                field_type="password",
-                required=True,
-                min_length=8,
-                max_length=120,
-                autocomplete="current-password",
-                placeholder="••••••••",
-            ),
-        ])
+from application.constants import PASSWORD_MIN_LENGTH
+from application.forms import Form, InputField
 
 
-class RegisterForm(Form):
-    def __init__(self):
-        super().__init__([
-             InputField(
-                name="username",
-                label="Username",
-                id="reg-username",
-                field_type="text",
-                required=True,
-                min_length=3,
-                max_length=120,
-                autocomplete="username",
-                placeholder="johndoe",
-            ),
-            InputField(
-                name="email",
-                label="Email",
-                id="reg-email",
-                field_type="email",
-                required=True,
-                min_length=5,
-                max_length=120,
-                autocomplete="email",
-                placeholder="you@example.com",
-            ),
-            InputField(
-                name="password",
-                label="Password",
-                id="reg-password",
-                field_type="password",
-                required=True,
-                min_length=8,
-                max_length=120,
-                autocomplete="new-password",
-                placeholder="••••••••",
-            ),
-            InputField(
-                name="confirm_password",
-                label="Confirm password",
-                id="reg-confirm-password",
-                field_type="password",
-                required=True,
-                min_length=8,
-                max_length=120,
-                autocomplete="new-password",
-                placeholder="••••••••",
-            ),
-            SelectField(
-                name="country",
-                label="Country",
-                id="reg-country",
-                required=True,
-                options=[
-                    (country, country) for country in get_countries()
-                ],
-            ),
-            CheckboxField(
-                name="terms",
-                label="I agree to the terms and conditions",
-                id="agree-terms",
-                required=True,
-            ),
-        ])
+def login_form():
+    return Form([
+        InputField("email", "Email", type="email", required=True, autocomplete="email"),
+        InputField("password", "Password", type="password", required=True, autocomplete="current-password"),
+    ], submit="Log in")
+
+
+def register_form():
+    return Form([
+        InputField("username", "Username", required=True, autocomplete="username", max_length=50),
+        InputField("email", "Email", type="email", required=True, autocomplete="email"),
+        InputField("password", "Password", type="password", required=True, autocomplete="new-password",
+                   help=f"At least {PASSWORD_MIN_LENGTH} characters."),
+    ], submit="Create account")
+
+
+def forgot_form():
+    return Form([InputField("email", "Email", type="email", required=True, autocomplete="email")],
+                submit="Send reset link")
+
+
+def reset_form():
+    return Form([
+        InputField("password", "New password", type="password", required=True, autocomplete="new-password",
+                   help=f"At least {PASSWORD_MIN_LENGTH} characters."),
+    ], submit="Set password")
+
+
+def change_password_form():
+    return Form([
+        InputField("current_password", "Current password", type="password", required=True,
+                   autocomplete="current-password"),
+        InputField("new_password", "New password", type="password", required=True, autocomplete="new-password"),
+    ], submit="Change password")
+
+
+def delete_account_form():
+    return Form([
+        InputField("password", "Confirm with your password", type="password", required=True,
+                   autocomplete="current-password"),
+    ], submit="Delete my account")

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
+    <title>{% block title %}{% endblock %} · {{ app_name }}</title>
+    <link rel="icon" href="{{ url_for('static', filename='icons/favicon.ico') }}">
+    <link rel="manifest" href="/manifest.json">
+
+    <script src="{{ url_for('static', filename='lombik/htmx.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='lombik/lombik.js') }}" defer></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='lombik/lombik.css') }}">
+
+    {# Your styles and scripts. Replace app.css with Tailwind, Pico, your own... #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+    {% block head %}{% endblock %}
+</head>
+<body hx-boost="true">
+    {% block nav %}
+    {#
+      Navigation. Swap <top-menu> for <side-menu> to get a sidebar instead.
+      Children: <a icon="..."> links, <menu-group label="..."> for sub menus,
+      and anything with the `end` attribute goes to the right / bottom.
+    #}
+    <top-menu brand="{{ app_name }}" href="{{ url_for('core_bp.home') }}">
+        <a href="{{ url_for('core_bp.home') }}" icon="home">Home</a>
+        <!-- LOMBIK:NAV -->
+
+        {% if current_user %}
+        <drop-down end align="end">
+            <button type="button" icon="user">{{ current_user.username }}</button>
+            <div>
+                <a href="{{ url_for('auth_bp.account') }}" icon="settings">Account</a>
+                <form method="post" action="{{ url_for('auth_bp.logout') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" icon="logout">Log out</button>
+                </form>
+            </div>
+        </drop-down>
+        {% else %}
+        <a href="{{ url_for('auth_bp.login') }}" icon="login" end>Log in</a>
+        {% if config.ALLOW_REGISTRATION %}<a href="{{ url_for('auth_bp.register') }}" end>Sign up</a>{% endif %}
+        {% endif %}
+    </top-menu>
+    {% endblock %}
+
+    <main id="main">
+        {% block content %}{% endblock %}
+    </main>
+
+    {# Flashed messages become toasts (lombik.js). HTMX responses can send them too. #}
+    <div id="toasts" class="lk-toasts" aria-live="polite">
+        {% for kind, message in get_flashed_messages(with_categories=true) %}
+        <output class="lk-toast" data-kind="{{ kind }}">{{ message }}</output>
+        {% endfor %}
+    </div>
+</body>
+</html>

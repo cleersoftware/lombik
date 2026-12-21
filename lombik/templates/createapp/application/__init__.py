@@ -1,4 +1,1 @@
-from application.utils import utc_now
-
-# Set once at import time; used by the admin panel's "live since" indicator.
-STARTED_AT = utc_now()
+"""The runtime your app is built on. It's your code now: read it, change it."""

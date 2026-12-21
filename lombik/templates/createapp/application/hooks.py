@@ -1,50 +1,61 @@
-from flask import current_app, g, redirect, request, session, url_for
-from models import User
+from flask import current_app, g, request, send_from_directory, session
+
+from application.security import session_fingerprint
+from application.utils import utc_now
 from db import db
-import time
 
 
-def _track_csrf_lifetime():
-    session["csrf_last_reset"] = int(time.time())
-    g.csrf_time_left = current_app.config.get("WTF_CSRF_TIME_LIMIT", 3600)
+def _load_user():
+    from models import User
 
-
-def _load_user(user_id):
-    user = db.session.query(
-        User.id,
-        User.username,
-        User.email,
-        User.role,
-        User.country,
-        User.timezone,
-        User.status,
-        User.created_at
-    ).filter_by(id=user_id).first()
-    return user
-
-
-def _ensure_owner_setup():
-    """Redirect to /admin until the first owner account exists."""
-    if request.method != "GET":
+    g.user = None
+    user_id = session.get("user_id")
+    if not user_id:
         return
-    if not request.endpoint or request.endpoint == "static":
+    user = db.session.get(User, user_id)
+    # Drop the session if the user is gone, disabled, or changed their password.
+    if not user or user.status != "active" or session.get("fp") != session_fingerprint(user):
+        session.clear()
         return
-    if request.endpoint.startswith(("admin_bp.", "auth_bp.", "static")):
-        return
-
-    try:
-        if User.query.count() == 0:
-            return redirect(url_for("admin_bp.index"))
-    except Exception:
-        # DB not initialised yet (or table missing) — nothing to guard yet.
-        return
+    g.user = user
 
 
-def register_hooks(app):
-    @app.before_request
-    def fetch_user():
-        user_id = session.get("user_id")
-        g.user = _load_user(user_id) if user_id else None
+def _security_headers(response):
+    headers = response.headers
+    headers.setdefault("X-Content-Type-Options", "nosniff")
+    headers.setdefault("X-Frame-Options", "DENY")
+    headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    csp = current_app.config.get("CONTENT_SECURITY_POLICY")
+    if csp:
+        headers.setdefault("Content-Security-Policy", csp)
+    if current_app.config.get("HSTS") and request.is_secure:
+        headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    if g.get("user"):
+        headers.setdefault("Cache-Control", "private, no-store")
+    # HTMX: let the browser cache full pages and fragments separately.
+    headers.add("Vary", "HX-Request")
+    return response
 
-    app.before_request(_track_csrf_lifetime)
-    app.before_request(_ensure_owner_setup)
+
+def register(app):
+    app.before_request(_load_user)
+    app.after_request(_security_headers)
+
+    @app.context_processor
+    def globals_for_templates():
+        return {"current_user": g.get("user"), "app_name": current_app.config["APP_NAME"]}
+
+    @app.get("/robots.txt")
+    @app.get("/manifest.json")
+    @app.get("/favicon.ico")
+    def root_files():
+        name = request.path.lstrip("/")
+        if name == "favicon.ico":
+            return send_from_directory(app.static_folder, "icons/favicon.ico")
+        return send_from_directory(app.static_folder, name)
+
+    @app.get("/health")
+    def health():
+        return {"ok": True, "time": utc_now().isoformat()}

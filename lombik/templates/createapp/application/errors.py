@@ -1,72 +1,61 @@
-from werkzeug.exceptions import HTTPException
-from flask import render_template, g, has_request_context, request
-from sqlalchemy.exc import SQLAlchemyError
-from flask_wtf.csrf import CSRFError
-from models import Error
-from db import db
 import traceback
-import json
+
+from flask import current_app, g, render_template, request
+from flask_wtf.csrf import CSRFError
+from werkzeug.exceptions import HTTPException
+
+from application.responses import htmx, is_htmx
+from db import db
 
 
-def register_error_handlers(app):
+def register(app):
     @app.errorhandler(CSRFError)
-    def csrf_error(e):
-        return render_template("errors/csrf_error.html"), 400
+    def csrf_error(error):
+        if is_htmx():
+            return htmx(toast="Your session expired. Reload the page and try again.", kind="error", status=400)
+        return render_template("errors/error.html", code=400, title="Session expired",
+                               message="Reload the page and try again."), 400
 
-    @app.errorhandler(404)
-    def not_found(e):
-        return render_template("errors/404.html"), 404
+    @app.errorhandler(HTTPException)
+    def http_error(error):
+        if error.code is None or error.code < 400:
+            return error  # routing redirects etc.
+        if is_htmx():
+            return htmx(toast=error.description, kind="error", status=error.code)
+        return render_template("errors/error.html", code=error.code, title=error.name,
+                               message=error.description), error.code
 
     @app.errorhandler(Exception)
-    def handle_exception(e):
-        if isinstance(e, HTTPException):
-            return e
+    def unhandled(error):
+        current_app.logger.exception("Unhandled exception")
+        log_error(error)
+        if current_app.debug:
+            raise error  # show the interactive debugger
+        if is_htmx():
+            return htmx(toast="Something went wrong.", kind="error", status=500)
+        return render_template("errors/error.html", code=500, title="Something went wrong",
+                               message="We've logged the problem."), 500
 
-        log_error(
-            exception=e,
-            function=request.endpoint,
-        )
 
-        return render_template("errors/500.html"), 500
+def log_error(error):
+    """Store an exception so `lombik errors` can show it. Never raises."""
+    from models import Error
 
-
-def log_error(exception, function=None, args=None, kwargs=None):
-    """Persist a diagnostic error record (safe to call inside a 500 handler)."""
     try:
-        exception_type = type(exception).__name__ if isinstance(exception, BaseException) else "Exception"
-        message = str(exception)
-
-        has_ctx = has_request_context()
-        endpoint = request.endpoint if has_ctx else None
-        current_user = getattr(g, "user", None)
-
-        error = Error(
-            user_id=getattr(current_user, "id", None),
-            tenant_id=getattr(g, "tenant_id", None),
-            endpoint=endpoint,
-            function=function or endpoint,
-            method=request.method if has_ctx else None,
-            path=request.path if has_ctx else None,
-            status_code=getattr(exception, "code", 500),
-            exception_type=exception_type,
-            message=message,
-            traceback=traceback.format_exc(),
-            ip=request.remote_addr if has_ctx else None,
-            user_agent=request.user_agent.string if has_ctx else None,
-            referrer=request.referrer if has_ctx else None,
-            args=json.dumps(args, default=str) if args else None,
-            kwargs=json.dumps(kwargs, default=str) if kwargs else None,
-            context=json.dumps(
-                {k: v for k, v in {
-                    "url": request.url if has_ctx else None,
-                    "query": request.query_string.decode("utf-8") if has_ctx and request.query_string else None,
-                }.items() if v is not None},
-                default=str,
-            ) if has_ctx else None,
-        )
-
-        db.session.add(error)
-        db.session.commit()
-
-    except SQLAlchemyError:
         db.session.rollback()
+        user = getattr(g, "user", None)
+        db.session.add(Error(
+            exception_type=type(error).__name__,
+            message=str(error)[:5000],
+            traceback="".join(traceback.format_exception(error))[-20000:],
+            method=request.method if request else None,
+            path=request.path[:500] if request else None,
+            endpoint=request.endpoint,
+            user_id=user.id if user else None,
+            ip=request.remote_addr,
+            user_agent=(request.user_agent.string or "")[:500],
+        ))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Could not store error record")

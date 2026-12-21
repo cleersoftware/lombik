@@ -1,41 +1,29 @@
 # Lombik
 
-A practical Flask scaffold engine with a **hypermedia-first** approach. It
-leans on Flask, Jinja2, HTMX, Tailwind CSS and SQLAlchemy to keep application
-logic close to the UI — no heavy frontend framework unless you actually need
-one.
+Build Flask + HTMX apps from the terminal. Lombik writes the boilerplate
+(auth, CRUD pages, migrations, menus, drag & drop, email, security) so you only
+write the parts that make your app *your app*.
 
-Lombik generates a complete application and then gets out of your way. Models,
-modules, relationships and full CRUD are created from the command line.
-
----
-
-## Install
+- **Server-rendered.** Flask, Jinja and HTMX. No SPA and no build step.
+- **Terminal-first.** Everything is a command. There's no admin UI to maintain.
+- **Unstyled.** Templates are plain, semantic HTML. Bring Tailwind, Pico or
+  your own CSS. The components style themselves through CSS variables.
+- **Any database.** SQLite locally, Postgres or MySQL/MariaDB in production.
+- **Secure by default.** CSRF, strict CSP, rate limits, lockouts, hashed tokens,
+  secure cookies, security headers.
 
 ```bash
 pip install lombik
+lombik new shop
+cd shop
+lombik superuser
+lombik scaffold product name:str! price:decimal in_stock:bool
+lombik run
 ```
 
-## Create an app
-
-```bash
-lombik createapp myapp
-cd myapp
-pip install -r requirements.txt
-```
-
-`createapp` also initialises the database for you (creates `migrations/` and a
-local `dev.db`), so there's nothing else to run:
-
-```bash
-lombik run         # flask run --debug on localhost:5000
-```
-
-Then open **http://127.0.0.1:5000** — the first-run page creates your owner
-account. Prefer the terminal? `lombik superuser` does the same thing.
-
-By default, local development uses **SQLite** when `DATABASE_URL` is empty.
-Production uses **PostgreSQL** via the `DATABASE_URL` environment variable.
+That's a working app with login, a products list (search, sort, pagination,
+CSV export, inline delete), create/edit forms with validation, a menu link and
+tests.
 
 ---
 
@@ -43,236 +31,279 @@ Production uses **PostgreSQL** via the `DATABASE_URL` environment variable.
 
 | Command | What it does |
 |---|---|
-| `lombik createapp <name>` | Generate a new application (DB initialised automatically) |
-| `lombik run` | Run the development server |
-| `lombik initdb` | Re-initialise the database/migrations manually |
-| `lombik superuser` | Create a superuser interactively |
-| `lombik module <name>` | Generate a blueprint module |
-| `lombik model <name>` | Generate a model and register it |
-| `lombik crud <model>` | Generate a full CRUD blueprint |
-| `lombik relate parent.field to child.field [type] [--lazy lazy]` | Create model relationships |
-| `lombik db -m "message"` | Create a migration and upgrade |
-| `lombik test` | Run the test suite |
+| `lombik new <name> [--db postgres\|mysql\|sqlite]` | New app. Local dev uses SQLite; `--db` sets production (driver + docker-compose). |
+| `lombik run` | Dev server with reload and debugger. |
+| `lombik scaffold <model> <fields...>` | Model + migration + CRUD pages + menu link + tests. |
+| `lombik model <model> <fields...>` | Just the model. |
+| `lombik crud <model>` | CRUD pages for an existing model. |
+| `lombik relate <parent> <child> [one-to-many\|one-to-one\|many-to-many] [--as name]` | Link two models. |
+| `lombik module <name>` | Empty blueprint with a page. |
+| `lombik page <module> <name>` | Add a page to a module. |
+| `lombik migrate ["message"]` | Create and apply a migration from model changes. |
+| `lombik upgrade` / `lombik rollback` | Apply or undo migrations. |
+| `lombik superuser` | Create an owner account. |
+| `lombik users [role\|status\|password\|purge]` | Manage users. |
+| `lombik stats` | Rows per table, users, recent errors. |
+| `lombik errors [show <id>\|clear]` | Unhandled exceptions, with tracebacks. |
+| `lombik seed <model> [count]` | Fake data that respects types, choices and foreign keys. |
+| `lombik routes` / `lombik shell` / `lombik test` | The usual. |
 
-### Example: full CRUD in three commands
+CRUD protection: logged-in users by default, `--admin` for admins only, `--public` for no login.
+
+### Field types
+
+```text
+name:str         short text (name:str:100 sets the length)
+body:text        long text
+count:int        integer           big:bigint
+ratio:float      float             price:decimal   (12,2 by default, price:decimal:10,3)
+done:bool        checkbox
+due:date         date              at:datetime     opens:time
+meta:json        JSON
+email:email      text + email validation           site:url
+status:enum:draft,live,archived    a fixed list of choices (portable, no DB enum)
+category:ref     link to Category (adds category_id + relationships)
+owner:ref:user   link to another model under a different name
+parent:ref:node  self reference (tree)
+```
+
+Add `!` for required (`title:str!`), `:unique` and `:index` as needed.
 
 ```bash
-lombik model tenant          # creates models/tenants.py + registers it
-lombik db -m "add tenants"   # migrate + upgrade
-lombik crud tenant           # generates blueprints/tenants/ + templates/tenants/
+lombik scaffold category name:str! slug:str:unique --admin
+lombik scaffold product name:str! price:decimal status:enum:draft,live category:ref
+lombik relate product tag many-to-many
+lombik seed product 50
 ```
-
-`lombik crud` maps column types to form fields automatically. Foreign keys
-become `SelectField` dropdowns, booleans become checkboxes, and dates/numbers
-use the right input types.
 
 ---
 
-## Project structure
+## What a new app looks like
 
 ```text
-myapp/
-  app.py                  # app factory + module-level `app`
-  db.py                   # SQLAlchemy + Migrate instances
-  application/            # scaffold runtime (auth, forms, filters, crud, themes, ...)
-  blueprints/
-    auth/                 # login, register, password reset
-    core/                 # home + example HTMX partials
-    admin/                # owner onboarding + superuser admin panel
-  models/                 # SQLAlchemy models
-  templates/              # Jinja2 templates
-  static/                 # css, js, icons
-  tests/                  # pytest suite
-  Dockerfile
-  docker-compose.yml
-  Procfile                # Railway
-  railway.json
-```
-
-The generated runtime package is called **`application`**, so your app code
-reads `from application...` and never collides with the `lombik` CLI package.
-
----
-
-## Pages and services
-
-Each blueprint keeps two concerns: **pages** handle HTTP, **services** do the
-real work. Add a `forms.py` only when a module needs forms.
-
-```text
-blueprints/
-  auth/
-    __init__.py   # the Blueprint object
-    pages.py      # page handlers + mutations
-    forms.py      # login/register form definitions
-  core/
-    __init__.py
-    pages.py
-```
-
-Page handlers stay thin:
-
-```python
-# blueprints/core/pages.py
-from application.wrappers import login_required, roles_required
-
-@core_bp.route("/members")
-@login_required
-def members():
-    return render_template("core/members.html")
-
-@core_bp.route("/admin")
-@login_required
-@roles_required("admin", "superuser")
-def admin():
-    return render_template("core/admin.html")
-```
-
-Business logic lives in a service so it can be reused and tested without Flask:
-
-```python
-# application/users.py (or a blueprint's services.py)
-from application.extensions import cache
-from models import User
-
-@cache.memoize(timeout=30)
-def get_user_by_email(email):
-    return User.query.filter_by(email=email.strip().lower()).first()
+shop/
+  app.py                 create_app()
+  config.py              every setting, read from .env
+  db.py                  db, migrate and the Model base (uuid id, created_at, updated_at)
+  application/           the runtime. It's your code now.
+    auth.py              sign up, log in, lockout, password reset, change password, delete account
+    forms.py             tiny forms: fields render, coerce and validate themselves
+    listing.py           ?q= search, ?sort= sort, pagination for any query
+    crud.py              choices_for, save, remove, reorder (drag & drop)
+    responses.py         Result, redirect_to, htmx(), csv_response
+    decorators.py        login_required, roles_required, admin_required
+    mail.py              send_email(): console, smtp, resend or memory backends
+    commands.py          the terminal admin (users, stats, errors, seed)
+  blueprints/            one folder per feature, registered automatically
+  models/
+  templates/             base.html, macros.html, auth/, errors/, emails/
+  static/
+    lombik/              lombik.js, lombik.css, htmx (vendored, no CDN)
+    css/app.css          your styles: replace freely
+  tests/                 pytest, with logged-in client fixtures
+  Dockerfile, docker-compose.yml, Procfile, .env, .env.example
 ```
 
 ---
 
-## HTMX by default
+## Components (lombik.js)
 
-Pages are server-rendered; interactions return fragments. A typical pattern:
+One script, no dependencies. The elements are standard custom elements, so they
+keep working after HTMX swaps. They have no hard-coded look: override the
+`--lk-*` variables (or the `.lk-*` classes) in your CSS.
+
+### `<top-menu>`
 
 ```html
-<section hx-get="{{ url_for('core_bp.quickstart') }}"
-         hx-trigger="load"
-         hx-swap="innerHTML">
-    Loading…
-</section>
+<top-menu brand="Shop" href="/" logo="/static/logo.svg" autohide>
+  <a href="/" icon="home">Home</a>
+  <a href="/products/" icon="box">Products</a>
+  <menu-group label="More" icon="grid">
+    <a href="/reports">Reports</a>
+    <a href="/settings">Settings</a>
+  </menu-group>
+  <a href="/auth/login" end>Log in</a>
+</top-menu>
 ```
 
-The built-in `htmx_response()` helper sets `HX-Trigger` and `HX-Redirect`
-headers. The CSRF token is injected into every HTMX request automatically by
-`static/js/csrf.js`.
+The menu is sticky and blurred, and highlights the current page. Groups open as
+flyouts. It becomes a hamburger with a slide-down panel on phones, or whenever
+the links don't fit. `autohide` hides it on scroll down. `end` pushes items to
+the right.
+
+### `<side-menu>`
+
+```html
+<side-menu brand="Shop" href="/">
+  <a href="/" icon="dashboard">Dashboard</a>
+  <menu-group label="Catalog" icon="folder">
+    <a href="/products/">Products</a>
+    <a href="/categories/">Categories</a>
+  </menu-group>
+  <a href="/auth/account" icon="settings" end>Account</a>
+</side-menu>
+```
+
+On desktop it's a fixed sidebar that collapses to an icon rail (remembered) and
+expands while hovered. The page content shifts with it automatically. On phones
+you get a top bar with a hamburger and a swipe-to-close drawer. Groups are
+animated accordions that open themselves when they contain the current page.
+Links without an icon get a letter badge in the rail.
+
+### `<drop-down>`
+
+```html
+<drop-down align="end">
+  <button>Options</button>
+  <div>
+    <a href="/edit" icon="edit">Edit</a>
+    <button hx-delete="/x" icon="trash">Delete</button>
+  </div>
+</drop-down>
+```
+
+It uses the top layer, so it's never clipped by `overflow` or `z-index`. It
+flips and shifts to stay on screen. On phones it opens as a bottom sheet. Esc,
+outside click and item click close it, and it has arrow-key navigation.
+`hover` opens it on hover with a mouse.
+
+### Icons
+
+Add `icon="name"` to any link or button. Built-in names: home, dashboard, grid,
+list, users, user, settings, folder, file, inbox, mail, bell, search, plus,
+edit, trash, logout, login, menu, close, chevron-*, chart, calendar, clock,
+star, heart, check, info, alert, lock, key, globe, cart, card, box, tag,
+message, help, book, filter, download, upload, external, panel, grip, moon,
+sun, building, briefcase, map, image, link, more, activity, database, shield,
+zap ([Lucide](https://lucide.dev), ISC). Add your own:
+`lombik.icons.rocket = '<path d="..."/>'`.
+
+### Drag & drop
+
+```html
+<!-- Kanban: same sortable name = cards move between columns. Saving needs no JS. -->
+<form hx-post="/tasks/reorder/todo" hx-trigger="sorted" hx-swap="none">
+  <ul sortable="board">
+    {% for task in todo %}
+    <li><input type="hidden" name="id" value="{{ task.id }}">{{ task.title }}</li>
+    {% endfor %}
+  </ul>
+</form>
+```
+
+```python
+from application.crud import reorder
+
+@tasks_bp.post("/reorder/<status>")
+def reorder_tasks(status):
+    reorder(Task, request.form.getlist("id"), status=status)   # sets position (+ status)
+    return htmx(toast="Saved")
+```
+
+- **Feel:** cards lift and scale up, tilt with your speed, cast a growing
+  shadow, and settle back with a little bounce. Siblings animate out of the way.
+- **Layouts:** vertical lists, horizontal rows, grids and tables (`<tr>`).
+- **Modes:** `sortable-mode="swap"` swaps slots (grids), `sortable-handle=".grip"`
+  drags only from a handle, `data-no-drag` pins a child.
+- **Free dragging:** `<div draggable-free save-as="note-1">` remembers where it was dropped.
+- **Touch and keyboard:** press and hold to drag on touch, so scrolling still
+  works. Auto-scrolls near edges. Keyboard: Space, then the arrow keys, then Space.
+- **Events:** `drag:start`, `drag:end` and `sorted`, all with
+  `{item, from, to, oldIndex, newIndex, order}`.
+
+### Toasts and dialogs
+
+- **From the server:** `Flash.ok("Saved")` before a redirect, or
+  `return htmx(toast="Saved")` from an HTMX endpoint.
+- **From JS:** `lombik.toast("Copied", "info")`.
+- **Errors:** failed HTMX requests show a toast automatically.
+- **Dialogs:** `<button data-open="confirm">` opens `<dialog id="confirm">`,
+  `data-close` closes it, and a `<dialog data-autoopen>` returned by HTMX opens itself.
 
 ---
 
-## Admin panel
+## Writing features by hand
 
-On a fresh database the app redirects to `/admin`, a graphical owner-onboarding
-page. It creates the first **superuser** account and signs you in. Prefer the
-terminal? The equivalent command still exists:
+```python
+# blueprints/billing/pages.py
+from flask import render_template, request, url_for
+from application.decorators import login_required
+from application.forms import Form, InputField, SelectField
+from application.responses import redirect_to
+
+@billing_bp.route("/invoices/new", methods=["GET", "POST"])
+@login_required
+def new_invoice():
+    form = Form([
+        InputField("amount", type="number", step="0.01", required=True),
+        SelectField("currency", choices=["EUR", "USD"]),
+    ])
+    if form.submitted():                      # POST + bind + validate
+        invoice = form.populate(Invoice())    # clean, typed values
+        ...
+        return redirect_to(url_for(".invoices"))
+    return render_template("billing/new.html", form=form), 422 if request.method == "POST" else 200
+```
+
+```jinja
+{% from "macros.html" import render_form %}
+{{ render_form(form, cancel=url_for('.invoices')) }}
+```
+
+Pages stay thin. Put logic in `services.py` and return `Result(success, data, message)`.
+
+---
+
+## Databases
+
+`DATABASE_URL` accepts `sqlite:///…`, `postgres://…`, `postgresql://…`,
+`mysql://…` and `mariadb://…`. The right driver is selected automatically
+(psycopg 3 / PyMySQL). Locally it falls back to `dev.db`. Constraint names are
+fixed, so migrations made on SQLite apply cleanly to Postgres and MySQL. Choices
+are stored as strings, not database enums, so changing them never needs a
+tricky migration.
+
+## Security
+
+- **Forms:** CSRF on every form and HTMX request (the token is sent as a header automatically).
+- **Headers:** strict Content-Security-Policy (everything is served from your
+  domain), X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, and
+  HSTS in production.
+- **Sessions:** signed cookies (HttpOnly, SameSite=Lax, Secure in production)
+  that work with any number of workers. Changing a password logs out every
+  other session.
+- **Login:** rate limits, account lockout, timing-safe checks and generic
+  errors, so nobody can probe which emails have accounts.
+- **Password reset:** tokens are random, single use, expire after 30 minutes,
+  and only their SHA-256 is stored.
+- **Redirects and exports:** `?next=` only allows same-site paths. CSV exports
+  neutralise spreadsheet formulas.
+- **Production:** refuses to start without `SECRET_KEY` and `DATABASE_URL`.
+  `ProxyFix` is set through `TRUSTED_PROXIES`.
+- **Errors:** unhandled exceptions are stored (`lombik errors`) and never shown to users.
+
+Using a CDN or analytics? Allow it in `CONTENT_SECURITY_POLICY` (`config.py` or `.env`).
+
+## Deploying
 
 ```bash
-lombik superuser
+docker compose up --build     # app + the database you picked, migrations run on start
 ```
 
-Once an owner exists, `/admin` becomes a live, HTMX-powered admin panel for
-superusers, split into four pages:
+The `Dockerfile` runs `flask db upgrade` and then gunicorn as a non-root user,
+which works on Railway, Render, Fly and similar hosts. Set `SECRET_KEY` and
+`DATABASE_URL`. The `Procfile` covers Heroku-style hosts. Set `REDIS_URL` when
+you run more than one server, so rate limits are shared.
 
-- **Errors** (the main page) — stats, day-by-day and hour-by-hour error charts
-  (using the bundled chart elements), and the full error log newest first,
-  auto-refreshing every few seconds. Each record captures the exception type,
-  message, traceback, function, request method/path, IP, user and optional
-  tenant id.
-- **Schema** — collapsible tables with their fields, types and constraints.
-- **Appearance** — activate a built-in theme or create a custom one with color
-  pickers, name it, and save it to the filesystem.
-- **Guide** — a markdown handbook covering the structure, ideology and the
-  recommended build flows.
+## Upgrading from 4.x
 
----
+Version 5 is a rewrite. Here's what changed:
 
-## Themes
+- **Web UI:** the web admin panel, web terminal, themes and chart elements are
+  gone. Use the terminal commands instead.
+- **Styling:** templates no longer ship Tailwind classes, and the `<dropdown>`
+  tag is now `<drop-down>`.
+- **Commands:** `lombik createapp` still works and is an alias of `lombik new`.
+  `lombik db -m` is now `lombik migrate`.
 
-Themes live in `application/themes.py` and are rendered as CSS custom
-properties. The active theme and any custom themes are stored in
-`instance/theme.json` — a local filesystem file, not the database. Built-in
-themes ship with the scaffold; custom themes can be created, activated and
-deleted from the admin panel.
-
----
-
-## Design system
-
-Generated apps ship with a small semantic token set driven by CSS variables in
-`static/css/global.css`. Dark mode is automatic (`.dark` swaps the variables).
-
-| Token | Meaning |
-|---|---|
-| `canvas` | Page background |
-| `surface` | Panel / card background |
-| `raised` | Inputs and elevated surfaces |
-| `line` | Hairline borders |
-| `ink` | Primary text |
-| `ink-muted` | Secondary text |
-| `brand` | Accent / primary action |
-| `success` / `warning` / `danger` | Semantic states |
-
-Use `bg-canvas`, `bg-surface`, `border-line`, `text-ink`, `text-ink-muted`,
-`bg-brand`, `bg-ink text-canvas`, etc. Raw hex values should not appear in
-templates — reuse the tokens so light/dark always works.
-
----
-
-## UI engines
-
-Included, dependency-free, in `static/js/`:
-
-- **Drag** — reorderable lists, kanban slot swapping, cross-list moves and
-  free-floating elements. See `static/js/drag.js` for the full API.
-- **Dropdowns** — the custom `<dropdown>` element with viewport-aware
-  positioning.
-- **Modals** — `openModal('id')` / `closeModal('id')`.
-- **Flash** — auto-dismissing toasts with `Flash.ok()`, `Flash.error()`, etc.
-- **Charts** — custom `<bar-chart>`, `<line-chart>`, `<donut-chart>` and
-  `<bubble-chart>` elements in `static/js/chart.js`.
-
----
-
-## Deploying (Docker / Railway)
-
-### Docker
-
-```bash
-docker compose up --build
-```
-
-This starts Postgres and the web app. The web service sets `DATABASE_URL`
-automatically.
-
-### Railway
-
-The repo includes a `Dockerfile`, `Procfile` and `railway.json`. Railway uses
-the Dockerfile by default and runs the `release` command (`flask db upgrade`)
-on each deploy. Add a Postgres service and set `DATABASE_URL`, `SECRET_KEY` and
-`CRKEY` as service variables.
-
----
-
-## Testing
-
-```bash
-lombik test               # pytest
-lombik test_report        # pytest + coverage
-lombik test_report_html   # pytest + HTML coverage report
-```
-
-The default test suite covers string helpers, date utilities, form validation,
-security helpers, responses, and the built-in validators.
-
----
-
-## Philosophy
-
-- Keep logic close to the UI with server-rendered HTML and HTMX.
-- Keep `pages.py` thin and put real work in services.
-- Generate boilerplate from the command line, then edit real files.
-- Keep the graphical surface minimal: a single owner admin panel.
-- Ship sensible, secure defaults: hashed passwords, CSRF, sessions, rate
-  limiting and structured `Result` responses.
-
-MIT licensed — contributions, fixes, ideas and forks are welcome.
+MIT licensed. Contributions welcome.

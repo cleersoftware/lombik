@@ -1,40 +1,43 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "lombik"
-version = "4.4.4"
-description = "Flask scaffold engine"
-authors = [
-    { name="David Plajner" }
-]
+dynamic = ["version"]
+description = "Build Flask + HTMX apps from the terminal: auth, CRUD, menus, drag & drop, any database."
 readme = "README.md"
-
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "David Plajner" }]
 dependencies = [
-    "Flask",
-    "Flask-SQLAlchemy",
-    "Flask-Migrate",
-    "Flask-WTF",
-    "Flask-Session",
-    "Flask-Caching",
-    "Flask-Limiter",
-    "python-dotenv",
-    "click",
-    "SQLAlchemy",
-    "Werkzeug",
-    "psycopg2-binary",
-    "pytest",
-    "pytest-cov",
-    "resend",
-    "python-dateutil",
-    "gunicorn"
+    "click>=8.1",
+    "Flask>=3.1",
+    "Flask-SQLAlchemy>=3.1",
+    "Flask-Migrate>=4.1",
+    "Flask-WTF>=1.2",
+    "Flask-Limiter>=3.8",
+    "SQLAlchemy>=2.0",
+    "python-dotenv>=1.0",
 ]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
 
 [project.scripts]
 lombik = "lombik.cli:cli"
 
+[tool.setuptools.dynamic]
+version = { attr = "lombik.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["lombik*"]
+
 [tool.setuptools.package-data]
-lombik = [
-    "templates/**/*",
-]
+lombik = ["templates/**/*", "templates/**/.*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["__pycache__", "*.pyc", "*.db", ".env"]

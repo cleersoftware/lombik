@@ -1,11 +1,4 @@
+# Every model is imported here so SQLAlchemy and migrations can see it.
+# `lombik model` / `lombik scaffold` add new lines for you.
+from .users import User
 from .errors import Error
-from .users import User 
-
-def register_models():
-    """
-    Import all models in here to be supplied in app.py
-    """
-    return [User, Error]
-
-
-__all__ = ["User", "Error"]

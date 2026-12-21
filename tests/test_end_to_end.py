@@ -1,0 +1,79 @@
+"""Generate a real app, build features with the CLI, then run the app's own tests."""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+LOMBIK = [sys.executable, "-m", "lombik.cli"]
+
+
+def run(args, cwd, input=None):
+    env = os.environ.copy()
+    env.pop("APP_ENV", None)
+    result = subprocess.run(args, cwd=cwd, input=input, capture_output=True, text=True, env=env)
+    assert result.returncode == 0, result.stdout + result.stderr
+    return result.stdout
+
+
+@pytest.fixture(scope="module")
+def project(tmp_path_factory):
+    base = tmp_path_factory.mktemp("apps")
+    run(LOMBIK + ["new", "shop", "--db", "mysql"], base)
+    return base / "shop"
+
+
+def test_new_app_layout(project):
+    for path in ("app.py", "config.py", ".env", ".env.example", "dev.db", "migrations/env.py",
+                 "static/lombik/lombik.js", "static/lombik/htmx.min.js"):
+        assert (project / path).exists(), path
+    assert "PyMySQL" in (project / "requirements.txt").read_text()
+    assert "mysql:8" in (project / "docker-compose.yml").read_text()
+    assert "SECRET_KEY=" in (project / ".env").read_text()
+
+
+def test_build_features_and_run_app_tests(project):
+    run(LOMBIK + ["scaffold", "category", "name:str!", "--admin"], project)
+    run(LOMBIK + ["scaffold", "product", "name:str!", "sku:str:40:unique", "price:decimal",
+                  "status:enum:draft,live", "active:bool", "launch:date", "meta:json",
+                  "notes:text", "category:ref"], project)
+    run(LOMBIK + ["scaffold", "node", "label:str", "parent:ref:node", "--public"], project)
+    run(LOMBIK + ["model", "tag", "name:str!"], project)
+    run(LOMBIK + ["relate", "product", "tag", "many-to-many"], project)
+    run(LOMBIK + ["relate", "user", "product", "--as", "owner"], project)
+    run(LOMBIK + ["migrate", "tags and owners"], project)
+    run(LOMBIK + ["crud", "tag", "--public"], project)
+    run(LOMBIK + ["module", "billing"], project)
+    run(LOMBIK + ["page", "billing", "invoices"], project)
+
+    run(LOMBIK + ["seed", "category", "3"], project)
+    run(LOMBIK + ["seed", "product", "10"], project)
+    assert "products" in run(LOMBIK + ["stats"], project)
+    routes = run(LOMBIK + ["routes"], project)
+    assert "/billing/invoices" in routes and "/products/<id>/edit" in routes
+
+    base = (project / "templates" / "base.html").read_text()
+    assert "products_bp.index" in base and "billing_bp.index" in base
+
+    output = run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"], project)
+    assert "failed" not in output and "error" not in output.lower(), output
+
+
+def test_admin_commands(project):
+    run(LOMBIK + ["superuser", "--email", "o@example.com", "--username", "owner"], project,
+        input="a long enough pass\na long enough pass\n")
+    assert "o@example.com" in run(LOMBIK + ["users"], project)
+    run(LOMBIK + ["users", "role", "o@example.com", "admin"], project)
+    assert "admin" in run(LOMBIK + ["users"], project)
+    run(LOMBIK + ["errors", "clear"], project)
+
+
+def test_rejects_bad_input(project):
+    env = os.environ.copy()
+    bad = subprocess.run(LOMBIK + ["model", "thing", "x:nope"], cwd=project, capture_output=True, text=True, env=env)
+    assert bad.returncode != 0 and "Unknown type" in bad.stderr
+    bad = subprocess.run(LOMBIK + ["module", "auth"], cwd=project, capture_output=True, text=True, env=env)
+    assert bad.returncode != 0
+    bad = subprocess.run(LOMBIK + ["crud", "nothing"], cwd=project, capture_output=True, text=True, env=env)
+    assert bad.returncode != 0 and "No model" in bad.stderr

@@ -1,8 +1,12 @@
 .env
-/flask_session
-/instance
+.venv/
+venv/
+__pycache__/
 *.pyc
-*__pycache__/
-/dev.db
-/dev.db-*
+instance/
+dev.db
+dev.db-*
+.pytest_cache/
+.coverage
+htmlcov/
 .DS_Store

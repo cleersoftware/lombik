@@ -1,8 +1,11 @@
-.git
 .env
-__pycache__/
+.git
+.venv
+venv
+__pycache__
 *.pyc
-instance/
-flask_session/
+instance
 dev.db
 dev.db-*
+.pytest_cache
+tests

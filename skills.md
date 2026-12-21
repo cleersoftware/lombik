@@ -11,6 +11,7 @@ lombik/
   cli.py            click commands (new, run, scaffold, model, crud, relate, module, page, migrate, ...)
   generate.py       new app, models (+ refs), relate, module, page, nav links
   crud.py           CRUD generator: imports the user's app and inspects real SQLAlchemy models
+  destroy.py        `lombik destroy`: plans, shows and removes what scaffold/crud created
   fields.py         field spec parser (title:str!, status:enum:a,b, owner:ref:user)
   naming.py         plural/singular/snake/camel
   project.py        find project root, run `flask ...` in it, load its app

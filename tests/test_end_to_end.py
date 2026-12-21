@@ -77,3 +77,32 @@ def test_rejects_bad_input(project):
     assert bad.returncode != 0
     bad = subprocess.run(LOMBIK + ["crud", "nothing"], cwd=project, capture_output=True, text=True, env=env)
     assert bad.returncode != 0 and "No model" in bad.stderr
+
+
+def test_destroy_undoes_a_scaffold(project):
+    run(LOMBIK + ["scaffold", "crate", "label:str!", "weight:int"], project)
+    assert (project / "blueprints" / "crates").exists()
+
+    # pages only: the model stays
+    run(LOMBIK + ["destroy", "crate", "--keep-model", "--yes"], project)
+    assert not (project / "blueprints" / "crates").exists()
+    assert (project / "models" / "crates.py").exists()
+    assert "crates_bp.index" not in (project / "templates" / "base.html").read_text()
+
+    # bring the pages back, then remove everything
+    run(LOMBIK + ["crud", "crate"], project)
+    run(LOMBIK + ["destroy", "crate", "--yes"], project)
+    for path in ("blueprints/crates", "templates/crates", "tests/test_crates.py", "models/crates.py"):
+        assert not (project / path).exists(), path
+    assert "Crate" not in (project / "models" / "__init__.py").read_text()
+    run(LOMBIK + ["migrate", "remove crates"], project)
+    assert "/crates/" not in run(LOMBIK + ["routes"], project)
+
+
+def test_destroy_refuses_when_other_models_depend_on_it(project):
+    env = os.environ.copy()
+    # products have a category_id foreign key to categories
+    bad = subprocess.run(LOMBIK + ["destroy", "category", "--yes"], cwd=project, capture_output=True, text=True, env=env)
+    assert bad.returncode != 0 and "foreign key" in bad.stderr
+    bad = subprocess.run(LOMBIK + ["destroy", "user", "--yes"], cwd=project, capture_output=True, text=True, env=env)
+    assert bad.returncode != 0 and "part of lombik" in bad.stderr

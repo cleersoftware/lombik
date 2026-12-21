@@ -30,6 +30,7 @@ def cli():
     \b
     Start:     lombik new shop
     Build:     lombik scaffold product name:str! price:decimal category:ref
+    Undo:      lombik destroy product
     Run:       lombik run
     Admin:     lombik superuser | users | stats | errors | seed
     """
@@ -159,6 +160,36 @@ def relate(parent, child, kind, field):
     root = find_root()
     ok(generate.relate(root, parent, child, kind, field))
     hint("Next: lombik migrate")
+
+
+@cli.command()
+@click.argument("name")
+@click.option("--keep-model", is_flag=True, help="Remove only the pages; keep the model and its table.")
+@click.option("-y", "--yes", is_flag=True, help="Don't ask for confirmation.")
+def destroy(name, keep_model, yes):
+    """Undo a scaffold: pages, templates, tests, menu link and the model.
+
+    \b
+    lombik destroy part                 everything scaffold created
+    lombik destroy part --keep-model    only the pages (lombik crud part brings them back)
+
+    The table is dropped only when you run the migration shown at the end.
+    """
+    from . import destroy as d
+
+    root = find_root()
+    p = d.plan(root, name, keep_model=keep_model)
+    if p.blockers:
+        raise click.ClickException("\n".join(p.blockers))
+    if p.empty:
+        raise click.ClickException(f"Nothing to destroy for {name}.")
+    click.echo(d.describe(root, p))
+    if not yes:
+        click.confirm("Go ahead?", abort=True)
+    d.apply(root, p)
+    ok(f"Destroyed {p.class_name if not keep_model else p.module + ' pages'}")
+    if not keep_model:
+        hint(f'Review, then drop the table with: lombik migrate "remove {p.table}"')
 
 
 # --------------------------------------------------------------- structure

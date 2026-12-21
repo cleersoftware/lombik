@@ -36,6 +36,7 @@ tests.
 | `lombik scaffold <model> <fields...>` | Model + migration + CRUD pages + menu link + tests. |
 | `lombik model <model> <fields...>` | Just the model. |
 | `lombik crud <model>` | CRUD pages for an existing model. |
+| `lombik destroy <model> [--keep-model]` | Undo a scaffold: pages, templates, tests, menu link and the model. Refuses if other models still point to it. |
 | `lombik relate <parent> <child> [one-to-many\|one-to-one\|many-to-many] [--as name]` | Link two models. |
 | `lombik module <name>` | Empty blueprint with a page. |
 | `lombik page <module> <name>` | Add a page to a module. |

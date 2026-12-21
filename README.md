@@ -89,6 +89,7 @@ shop/
     auth.py              sign up, log in, lockout, password reset, change password, delete account
     forms.py             tiny forms: fields render, coerce and validate themselves
     listing.py           ?q= search, ?sort= sort, pagination for any query
+    charts.py            per_day, per_month, count_by, sum_by + the chart() template helper
     crud.py              choices_for, save, remove, reorder (drag & drop)
     responses.py         Result, redirect_to, htmx(), csv_response
     decorators.py        login_required, roles_required, admin_required
@@ -98,7 +99,7 @@ shop/
   models/
   templates/             base.html, macros.html, auth/, errors/, emails/
   static/
-    lombik/              lombik.js, lombik.css, htmx (vendored, no CDN)
+    lombik/              lombik.js, charts.js, lombik.css, htmx (vendored, no CDN)
     css/app.css          your styles: replace freely
   tests/                 pytest, with logged-in client fixtures
   Dockerfile, docker-compose.yml, Procfile, .env, .env.example
@@ -211,6 +212,30 @@ def reorder_tasks(status):
 - **Events:** `drag:start`, `drag:end` and `sorted`, all with
   `{item, from, to, oldIndex, newIndex, order}`.
 
+### Charts
+
+`<bar-chart>`, `<line-chart>` and `<donut-chart>` take plain JSON (label → value).
+They animate in, show tooltips and follow the theme (`--lk-chart-1` … `--lk-chart-6`).
+
+```python
+from application.charts import per_day, count_by
+
+return render_template("stats.html",
+    orders=per_day(Order),                               # last 14 days, zeros filled
+    pallets=per_day(Order, value=Order.pallets, days=7), # sums instead of counts
+    status=count_by(Order.status))
+```
+
+```jinja
+{{ chart("bar", orders) }}
+{{ chart("line", {"Inbound": per_day(Inbound), "Outbound": per_day(Outbound)}, unit="pal") }}
+{{ chart("donut", status) }}
+```
+
+Or write the tag yourself: `<bar-chart data='{"Mon": 12, "Tue": 18}'>`. Use `src="/stats.json" refresh="30"`
+for a chart that loads and refreshes its own data. The helpers group in Python, so they behave the same
+on SQLite, Postgres and MySQL.
+
 ### Toasts and dialogs
 
 - **From the server:** `Flash.ok("Saved")` before a redirect, or
@@ -299,8 +324,9 @@ you run more than one server, so rate limits are shared.
 
 Version 5 is a rewrite. Here's what changed:
 
-- **Web UI:** the web admin panel, web terminal, themes and chart elements are
-  gone. Use the terminal commands instead.
+- **Web UI:** the web admin panel, web terminal and themes are gone. Use the
+  terminal commands instead. Charts are now `<bar-chart>`, `<line-chart>` and
+  `<donut-chart>` with simple JSON data.
 - **Styling:** templates no longer ship Tailwind classes, and the `<dropdown>`
   tag is now `<drop-down>`.
 - **Commands:** `lombik createapp` still works and is an alias of `lombik new`.

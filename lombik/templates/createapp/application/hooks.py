@@ -43,6 +43,10 @@ def register(app):
     app.before_request(_load_user)
     app.after_request(_security_headers)
 
+    from application.charts import chart
+
+    app.add_template_global(chart)
+
     @app.context_processor
     def globals_for_templates():
         return {"current_user": g.get("user"), "app_name": current_app.config["APP_NAME"]}

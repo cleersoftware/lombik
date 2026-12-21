@@ -258,3 +258,33 @@ tr.lk-drag-placeholder > td { padding: 0; border: 0; }
     animation-duration: 1ms !important; transition-duration: 1ms !important;
   }
 }
+
+/* ------------------------------------------------------------------ charts */
+:root {
+  --lk-chart-1: #2563eb; --lk-chart-2: #16a34a; --lk-chart-3: #f59e0b;
+  --lk-chart-4: #e11d48; --lk-chart-5: #7c3aed; --lk-chart-6: #0891b2;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --lk-chart-1: #60a5fa; --lk-chart-2: #4ade80; --lk-chart-3: #fbbf24; --lk-chart-4: #fb7185; --lk-chart-5: #a78bfa; --lk-chart-6: #22d3ee; }
+}
+bar-chart, line-chart, donut-chart { display: block; position: relative; width: 100%; color: var(--lk-fg); font: 12px/1.2 var(--lk-font, inherit); }
+bar-chart svg, line-chart svg, donut-chart svg { display: block; overflow: visible; }
+.lk-chart-grid { stroke: var(--lk-line); stroke-width: 1; }
+.lk-chart-axis { fill: var(--lk-muted); font-size: 11px; }
+.lk-chart-label { fill: var(--lk-fg); font-size: 13px; }
+.lk-chart-value { fill: var(--lk-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.lk-chart-total { fill: var(--lk-fg); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lk-chart-empty { fill: var(--lk-muted); font-size: 13px; }
+.lk-chart-bar, .lk-chart-slice { transition: opacity 150ms; cursor: default; }
+:is(bar-chart, donut-chart) svg:hover :is(.lk-chart-bar, .lk-chart-slice):not(:hover) { opacity: 0.55; }
+.lk-chart-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; color: var(--lk-muted); font-size: 12px; }
+.lk-chart-legend:empty { display: none; }
+.lk-chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lk-chart-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.lk-chart-tip {
+  position: absolute; pointer-events: none; transform: translate(-50%, calc(-100% - 10px)); white-space: nowrap;
+  padding: 6px 10px; border-radius: 8px; background: var(--lk-fg); color: var(--lk-bg); font-size: 12px;
+  opacity: 0; transition: opacity 120ms; z-index: 5;
+}
+.lk-chart-tip.lk-on { opacity: 1; }
+.lk-chart-tip b { margin-left: 8px; font-weight: 600; }

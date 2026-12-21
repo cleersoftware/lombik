@@ -1,0 +1,43 @@
+name: Publish to PyPI
+
+# Runs when a GitHub release is published (e.g. tag v5.0.0).
+# Uses PyPI Trusted Publishing: no API token needed. One-time setup on pypi.org:
+# lombik -> Manage -> Publishing -> add GitHub publisher
+#   owner: cleersoftware, repository: lombik, workflow: publish.yml, environment: pypi
+on:
+  release:
+    types: [published]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e . pytest
+      - name: CLI tests (includes an end-to-end generated app)
+        run: pytest -q tests
+      - name: App template tests
+        working-directory: lombik/templates/createapp
+        run: pytest -q
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the release tag matches the package version
+        run: |
+          VERSION=$(python -c "import re;print(re.search(r'__version__ = \"(.+?)\"', open('lombik/__init__.py').read()).group(1))")
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$VERSION" != "$TAG" ]; then echo "Tag $GITHUB_REF_NAME does not match version $VERSION"; exit 1; fi
+      - run: pip install build && python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1

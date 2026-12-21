@@ -54,3 +54,12 @@ cd lombik/templates/createapp && pytest         # the app template on its own
 
 UI components were checked with Playwright on desktop and phone viewports
 (menus, bottom sheet, drawer, rail, kanban drag with touch and mouse).
+
+## Releasing
+
+1. Bump `__version__` in `lombik/__init__.py`.
+2. Merge to `main`, then publish a GitHub release tagged `v<version>` (e.g. `v5.0.0`).
+3. `.github/workflows/publish.yml` runs the tests, checks the tag matches the version,
+   builds and uploads to PyPI with Trusted Publishing (no token).
+
+`.github/workflows/ci.yml` runs both test suites on every pull request (Python 3.10, 3.12, 3.13).

@@ -7,14 +7,14 @@
  */
 :root {
   --lk-bg: #ffffff;
-  --lk-fg: #3a3c42;
-  --lk-muted: #9a9ca3;
-  --lk-line: #ececf0;
-  --lk-hover: #f5f6fa;
-  --lk-active: #eef1fb;
-  --lk-accent: #6f80c9;
+  --lk-fg: #18191d;
+  --lk-muted: #63666e;
+  --lk-line: #e3e4e9;
+  --lk-hover: #f3f4f8;
+  --lk-active: #e9ecfd;
+  --lk-accent: #6e7fe6;
   --lk-backdrop: rgb(40 44 60 / 0.25);
-  --lk-shadow: 0 0 0 1px #ececf0, 0 16px 32px -22px rgb(40 44 60 / 0.25);
+  --lk-shadow: 0 0 0 1px #e3e4e9, 0 16px 32px -22px rgb(20 22 30 / 0.28);
   --lk-drag-shadow: rgb(40 44 60 / 0.22);
   --lk-radius: 8px;
   --lk-font-weight: 300;
@@ -28,21 +28,21 @@
   --lk-bar-h: 52px;
   --lk-icon: 18px;
 
-  --lk-ok: #8cc7a1;
-  --lk-info: #9fb0e8;
-  --lk-warning: #f0cf86;
-  --lk-error: #efa48f;
+  --lk-ok: #6cc893;
+  --lk-info: #8f9ef3;
+  --lk-warning: #f2c552;
+  --lk-error: #f2937a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --lk-bg: #1b1c21;
-    --lk-fg: #dfe1e8;
-    --lk-muted: #8b8e98;
-    --lk-line: #2c2e36;
-    --lk-hover: #23252c;
-    --lk-active: #282c3d;
-    --lk-accent: #a9b6ef;
+    --lk-bg: #16171b;
+    --lk-fg: #f1f2f5;
+    --lk-muted: #a2a5ae;
+    --lk-line: #2e3038;
+    --lk-hover: #22242b;
+    --lk-active: #2a2f45;
+    --lk-accent: #a5b2f7;
     --lk-backdrop: rgb(0 0 0 / 0.5);
     --lk-shadow: 0 0 0 1px #2c2e36, 0 16px 32px -22px rgb(0 0 0 / 0.6);
     --lk-drag-shadow: rgb(0 0 0 / 0.6);
@@ -264,11 +264,11 @@ tr.lk-drag-placeholder > td { padding: 0; border: 0; }
 
 /* ------------------------------------------------------------------ charts */
 :root {
-  --lk-chart-1: #9fb0e8; --lk-chart-2: #f4b9a4; --lk-chart-3: #a9dbbb;
-  --lk-chart-4: #d9c2ef; --lk-chart-5: #f3dc98; --lk-chart-6: #a6d6e3;
+  --lk-chart-1: #8f9ef3; --lk-chart-2: #f59f84; --lk-chart-3: #66c995;
+  --lk-chart-4: #b998ee; --lk-chart-5: #f2c552; --lk-chart-6: #5fc0da;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --lk-chart-1: #8d9ee0; --lk-chart-2: #e0a08a; --lk-chart-3: #8fc4a2; --lk-chart-4: #b9a2d6; --lk-chart-5: #d8c07e; --lk-chart-6: #8cc0cf; }
+  :root { --lk-chart-1: #a5b2f7; --lk-chart-2: #f7ad95; --lk-chart-3: #7dd6a6; --lk-chart-4: #c8acf2; --lk-chart-5: #f4cf6c; --lk-chart-6: #79cde2; }
 }
 bar-chart, line-chart, donut-chart { display: block; position: relative; width: 100%; color: var(--lk-fg); font: 12px/1.2 var(--lk-font, inherit); }
 bar-chart svg, line-chart svg, donut-chart svg { display: block; overflow: visible; }

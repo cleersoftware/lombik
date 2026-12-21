@@ -34,7 +34,7 @@ version = { attr = "lombik.__version__" }
 include = ["lombik*"]
 
 [tool.setuptools.package-data]
-lombik = ["templates/**/*", "templates/**/.*"]
+lombik = ["templates/**/*", "templates/**/.*", "baselines/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -30,6 +30,7 @@ def cli():
     \b
     Start:     lombik new shop
     Build:     lombik scaffold product name:str! price:decimal category:ref
+    Undo:      lombik destroy product
     Run:       lombik run
     Admin:     lombik superuser | users | stats | errors | seed
     """
@@ -105,7 +106,8 @@ def model(name, fields):
 @click.option("--admin", "guard", flag_value="admin", help="Admins and superusers only.")
 @click.option("--no-nav", is_flag=True, help="Don't add a link to the menu.")
 @click.option("--no-migrate", is_flag=True, help="Write files only.")
-def scaffold(name, fields, guard, no_nav, no_migrate):
+@click.option("--api", is_flag=True, help="Also generate a JSON API at /api/<module>/ (token auth).")
+def scaffold(name, fields, guard, no_nav, no_migrate, api):
     """Model + migration + full CRUD pages in one go.
 
     \b
@@ -117,8 +119,10 @@ def scaffold(name, fields, guard, no_nav, no_migrate):
     root = find_root()
     path, class_name = generate.write_model(root, name, [parse(f) for f in fields])
     ok(f"Model {class_name} ({path.relative_to(root)})")
-    module, files = crud.generate(root, class_name, guard=guard or "login", nav=not no_nav)
+    module, files = crud.generate(root, class_name, guard=guard or "login", nav=not no_nav, api=api)
     ok(f"Pages at /{module}/ ({len(files)} files, tests included)")
+    if api:
+        ok(f"JSON API at /api/{module}/  (token: lombik users token <email>)")
     if not no_migrate:
         _migrate(root, f"add {plural(to_snake(class_name))}")
     hint("Try: lombik seed " + to_snake(class_name) + " 20   then   lombik run")
@@ -130,13 +134,14 @@ def scaffold(name, fields, guard, no_nav, no_migrate):
 @click.option("--admin", "guard", flag_value="admin", help="Admins and superusers only.")
 @click.option("--no-nav", is_flag=True, help="Don't add a link to the menu.")
 @click.option("--force", is_flag=True, help="Overwrite an existing module.")
-def crud(name, guard, no_nav, force):
+@click.option("--api", is_flag=True, help="Also generate a JSON API (adds it to existing pages if they exist).")
+def crud(name, guard, no_nav, force, api):
     """List / search / sort / CSV / create / edit / delete pages for an existing model."""
     from . import crud as crud_generator
 
     root = find_root()
-    module, files = crud_generator.generate(root, name, guard=guard or "login", nav=not no_nav, force=force)
-    ok(f"Pages at /{module}/")
+    module, files = crud_generator.generate(root, name, guard=guard or "login", nav=not no_nav, force=force, api=api)
+    ok(f"Pages at /{module}/" + (f" and JSON API at /api/{module}/" if api else ""))
     for f in files:
         hint(f)
 
@@ -161,6 +166,36 @@ def relate(parent, child, kind, field):
     hint("Next: lombik migrate")
 
 
+@cli.command()
+@click.argument("name")
+@click.option("--keep-model", is_flag=True, help="Remove only the pages; keep the model and its table.")
+@click.option("-y", "--yes", is_flag=True, help="Don't ask for confirmation.")
+def destroy(name, keep_model, yes):
+    """Undo a scaffold: pages, templates, tests, menu link and the model.
+
+    \b
+    lombik destroy part                 everything scaffold created
+    lombik destroy part --keep-model    only the pages (lombik crud part brings them back)
+
+    The table is dropped only when you run the migration shown at the end.
+    """
+    from . import destroy as d
+
+    root = find_root()
+    p = d.plan(root, name, keep_model=keep_model)
+    if p.blockers:
+        raise click.ClickException("\n".join(p.blockers))
+    if p.empty:
+        raise click.ClickException(f"Nothing to destroy for {name}.")
+    click.echo(d.describe(root, p))
+    if not yes:
+        click.confirm("Go ahead?", abort=True)
+    d.apply(root, p)
+    ok(f"Destroyed {p.class_name if not keep_model else p.module + ' pages'}")
+    if not keep_model:
+        hint(f'Review, then drop the table with: lombik migrate "remove {p.table}"')
+
+
 # --------------------------------------------------------------- structure
 @cli.command()
 @click.argument("name")
@@ -180,6 +215,46 @@ def page(module, name):
     root = find_root()
     url = generate.create_page(root, module, name)
     ok(f"Page at {url}")
+
+
+@cli.command()
+@click.option("--dry-run", is_flag=True, help="Show what would change without writing anything.")
+def update(dry_run):
+    """Update this app's framework files to the installed lombik version.
+
+    Files you never edited are replaced. Files you edited are kept; if lombik
+    changed them too, the new version is saved next to them as <file>.lombik-new.
+    """
+    from . import __version__
+    from . import update as up
+
+    root = find_root()
+    report = up.run(root, apply=not dry_run)
+    verb = "Would" if dry_run else ""
+    click.echo(f"lombik {report.from_version} -> {__version__}"
+               + (" (no manifest found, assuming the app started from 5.0.0)" if report.assumed_baseline else ""))
+    for label, items, colour in (("added", report.added, "green"), ("updated", report.updated, "green"),
+                                 ("kept (your changes)", report.kept, None), ("left deleted", report.skipped_deleted, None)):
+        for rel in items:
+            click.echo(click.style(f"  {label:<20}", fg=colour) + rel)
+    for rel in report.conflicts:
+        click.echo(click.style("  merge needed        ", fg="yellow") + f"{rel}  (new version in {rel}{up.NEW_SUFFIX})")
+    for change in report.model_changes:
+        click.echo(click.style("  model               ", fg="cyan") + change)
+    if report.requirements:
+        hint("Add to requirements.txt: " + ", ".join(report.requirements))
+    if not report.changed:
+        ok("Already up to date.")
+        return
+    if dry_run:
+        hint(f"{verb} change the files above. Run without --dry-run to apply.")
+        return
+    ok("Updated.")
+    if report.model_changes:
+        hint('Models changed: run lombik migrate "lombik update"')
+    if report.conflicts:
+        hint(f"Merge each *{up.NEW_SUFFIX} file into yours, then delete it.")
+    hint("Then run: lombik test")
 
 
 # ---------------------------------------------------------------- database

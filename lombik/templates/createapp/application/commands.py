@@ -5,6 +5,7 @@
     lombik users role ann@x.com admin
     lombik users status ann@x.com inactive
     lombik users password ann@x.com  set a new password
+    lombik users token ann@x.com     create a personal API token
     lombik users purge               remove accounts whose deletion grace period ended
     lombik stats                     rows per table, users, recent errors
     lombik errors [-n 20]            recent errors      lombik errors show <id>
@@ -110,6 +111,22 @@ def register(app):
         user.failed_login_attempts = 0
         db.session.commit()
         click.echo(f"Password updated for {user.email}. Their other sessions are logged out.")
+
+    @users.command("token")
+    @click.argument("email")
+    @click.option("--revoke", is_flag=True, help="Remove the token instead of creating one.")
+    def users_token(email, revoke):
+        """Create (or revoke) a personal API token. It is shown once."""
+        from application.api import issue_token, revoke_token
+
+        user = _find_user(email)
+        if revoke:
+            revoke_token(user)
+            click.echo(f"API token revoked for {user.email}.")
+            return
+        token = issue_token(user)
+        click.echo(f"API token for {user.email} (shown once, keep it secret):\n\n  {token}\n")
+        click.echo("Use it as:  Authorization: Bearer <token>")
 
     @users.command("purge")
     def users_purge():

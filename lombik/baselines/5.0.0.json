@@ -1,0 +1,32 @@
+{
+ "version": "5.0.0",
+ "files": {
+  "application/__init__.py": "a0c442b37534c3bbc8c8d8ceba25fa0c3dfc06426296b6951db8f9efb246b53c",
+  "application/auth.py": "b8febfadce97b93b1dc80294d5aa4aa0c6eecfa99f7babee790d99efba1a8fa1",
+  "application/charts.py": "538ac4bf207f4277c1e4283d8f53becd64216863eac071e7a0c6991e1605c908",
+  "application/commands.py": "06d88b65a4a7532f8f034634cc5c63ebc25ec9298cbe248d285b913d101f3791",
+  "application/constants.py": "5692f72f7abf38e954b0f800aed29a3fd054e83826ae01c64c02840dbeb128f6",
+  "application/crud.py": "d206992294d18dacf58b3355549df957384b1607504ba9edeeb8189b5442fe82",
+  "application/decorators.py": "07cc6fb76956a74d0178065fd39331f8d2ec5a0370a6971825a3537fa7a8164a",
+  "application/errors.py": "a77e1e5023afd544790ef5fd60f38b8383388026ac2ac7e2f3685064e6118027",
+  "application/extensions.py": "e614dcfa9aec0ce4917117f5daffaaa7f7a548daa761aba64cbabe009fb5000a",
+  "application/filters.py": "0b0a8f2fec77125b10bbe9d4b5b641cf08127c85aced23b9fef048e3ca791bcb",
+  "application/flash.py": "89c3e49555e8c3362fa04df7971a00d49a30792f4d0ea46cb067e3605590b762",
+  "application/forms.py": "e67c3c14aac90ebd8d89f97e9fa950a918d274c74cf630715f1aca2fa9431f9c",
+  "application/hooks.py": "f24be38d584b49063229ce1928d62bb2024b74540a32d1b79b7e3cd945e8d657",
+  "application/listing.py": "bc9e4437e34fa208baccd9c40ddeb1b5378d369d8abcc9c851faee0de0de0cb9",
+  "application/mail.py": "3d6748c6989dd6efb9e4461dafbe3ee3bdaafa883684ea9a5b049ff21420cee2",
+  "application/modules.py": "b3c186f79d5fb3fd78c632ba127de9427cbb26abe583e20fb9eb69b7e5e65cf5",
+  "application/responses.py": "27e594fcfb8c859bda2c2e156f541beb0c4add700efc21c5d0f3b9dea3b7411e",
+  "application/security.py": "4de293ca000793a507ca8f28296da531f967e55ada8a19a33cad6514c6420a82",
+  "application/utils.py": "7c444672012ff1caedf92985734be3816a47125a992a31b1b8569add309fb497",
+  "application/validation.py": "e1ed9bc2eaaeb7c69d9e7fdd051c69953e362e58ef293f8c576939a81b4ee59c",
+  "static/lombik/charts.js": "9c8c7b2dab392025ecb0c4d439698409b5425858332def878ff386a2dbf6ca79",
+  "static/lombik/htmx.min.js": "d6fdc75f204e6bdefa99b69bf1e6d4ac69b8a364f77929f45c13476b4000f717",
+  "static/lombik/lombik.css": "9c713e3909408edc2957edbd340d3a20ae0075240fda8868a7ecb7bb489139cc",
+  "static/lombik/lombik.js": "e61e07115fd6ce79d3e54b2c0ff3d7619c32f1480cba7fe84f26cb9f235bccd8",
+  "templates/errors/error.html": "93a9291f4f60d868fb1fe17522e1f195bdb98118924ee53b66e27ab4eb8ca9be",
+  "templates/macros.html": "fd1d8b1ab21031dc01841e1b08868f5df248c8210ecdd47d4ae448dbc3ce3858",
+  "tests/conftest.py": "4e66e0ae1b6076e308f92990fa6c10f5b64e4678b7ea851d83bc9089f7e958a3"
+ }
+}

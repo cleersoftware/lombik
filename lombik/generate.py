@@ -141,6 +141,9 @@ def create_app(target, name, database):
     _replace_in(target / "static" / "manifest.json", "My app", name)
     _replace_in(target / "README.md", "# My app", f"# {name}")
     (target / ".env.example").write_text(ENV_EXAMPLE.format(name=name), encoding="utf-8")
+    from .update import write_manifest
+
+    write_manifest(target)
     (target / ".env").write_text(
         "APP_ENV=development\n"
         f"APP_NAME={name}\n"

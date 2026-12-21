@@ -37,13 +37,16 @@ def test_build_features_and_run_app_tests(project):
     run(LOMBIK + ["scaffold", "category", "name:str!", "--admin"], project)
     run(LOMBIK + ["scaffold", "product", "name:str!", "sku:str:40:unique", "price:decimal",
                   "status:enum:draft,live", "active:bool", "launch:date", "meta:json",
-                  "notes:text", "category:ref"], project)
+                  "notes:text", "category:ref", "--api"], project)
     run(LOMBIK + ["scaffold", "node", "label:str", "parent:ref:node", "--public"], project)
     run(LOMBIK + ["model", "tag", "name:str!"], project)
     run(LOMBIK + ["relate", "product", "tag", "many-to-many"], project)
     run(LOMBIK + ["relate", "user", "product", "--as", "owner"], project)
     run(LOMBIK + ["migrate", "tags and owners"], project)
-    run(LOMBIK + ["crud", "tag", "--public"], project)
+    run(LOMBIK + ["crud", "tag", "--public", "--api"], project)
+    run(LOMBIK + ["crud", "category", "--api"], project)   # adds an API next to existing admin pages
+    assert (project / "blueprints" / "categories" / "api.py").exists()
+    assert "categories_api_bp" in (project / "blueprints" / "categories" / "__init__.py").read_text()
     run(LOMBIK + ["module", "billing"], project)
     run(LOMBIK + ["page", "billing", "invoices"], project)
 
@@ -52,6 +55,7 @@ def test_build_features_and_run_app_tests(project):
     assert "products" in run(LOMBIK + ["stats"], project)
     routes = run(LOMBIK + ["routes"], project)
     assert "/billing/invoices" in routes and "/products/<id>/edit" in routes
+    assert "/api/products/<id>" in routes and "/api/categories/" in routes
 
     base = (project / "templates" / "base.html").read_text()
     assert "products_bp.index" in base and "billing_bp.index" in base
@@ -67,6 +71,9 @@ def test_admin_commands(project):
     run(LOMBIK + ["users", "role", "o@example.com", "admin"], project)
     assert "admin" in run(LOMBIK + ["users"], project)
     run(LOMBIK + ["errors", "clear"], project)
+    out = run(LOMBIK + ["users", "token", "o@example.com"], project)
+    assert "lk_" in out
+    run(LOMBIK + ["users", "token", "o@example.com", "--revoke"], project)
 
 
 def test_rejects_bad_input(project):

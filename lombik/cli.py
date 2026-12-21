@@ -106,7 +106,8 @@ def model(name, fields):
 @click.option("--admin", "guard", flag_value="admin", help="Admins and superusers only.")
 @click.option("--no-nav", is_flag=True, help="Don't add a link to the menu.")
 @click.option("--no-migrate", is_flag=True, help="Write files only.")
-def scaffold(name, fields, guard, no_nav, no_migrate):
+@click.option("--api", is_flag=True, help="Also generate a JSON API at /api/<module>/ (token auth).")
+def scaffold(name, fields, guard, no_nav, no_migrate, api):
     """Model + migration + full CRUD pages in one go.
 
     \b
@@ -118,8 +119,10 @@ def scaffold(name, fields, guard, no_nav, no_migrate):
     root = find_root()
     path, class_name = generate.write_model(root, name, [parse(f) for f in fields])
     ok(f"Model {class_name} ({path.relative_to(root)})")
-    module, files = crud.generate(root, class_name, guard=guard or "login", nav=not no_nav)
+    module, files = crud.generate(root, class_name, guard=guard or "login", nav=not no_nav, api=api)
     ok(f"Pages at /{module}/ ({len(files)} files, tests included)")
+    if api:
+        ok(f"JSON API at /api/{module}/  (token: lombik users token <email>)")
     if not no_migrate:
         _migrate(root, f"add {plural(to_snake(class_name))}")
     hint("Try: lombik seed " + to_snake(class_name) + " 20   then   lombik run")
@@ -131,13 +134,14 @@ def scaffold(name, fields, guard, no_nav, no_migrate):
 @click.option("--admin", "guard", flag_value="admin", help="Admins and superusers only.")
 @click.option("--no-nav", is_flag=True, help="Don't add a link to the menu.")
 @click.option("--force", is_flag=True, help="Overwrite an existing module.")
-def crud(name, guard, no_nav, force):
+@click.option("--api", is_flag=True, help="Also generate a JSON API (adds it to existing pages if they exist).")
+def crud(name, guard, no_nav, force, api):
     """List / search / sort / CSV / create / edit / delete pages for an existing model."""
     from . import crud as crud_generator
 
     root = find_root()
-    module, files = crud_generator.generate(root, name, guard=guard or "login", nav=not no_nav, force=force)
-    ok(f"Pages at /{module}/")
+    module, files = crud_generator.generate(root, name, guard=guard or "login", nav=not no_nav, force=force, api=api)
+    ok(f"Pages at /{module}/" + (f" and JSON API at /api/{module}/" if api else ""))
     for f in files:
         hint(f)
 

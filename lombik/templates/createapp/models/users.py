@@ -17,6 +17,7 @@ class User(Model):
     reset_token_hash = db.Column(db.String(64))
     reset_token_expires_at = db.Column(db.DateTime(timezone=True))
     delete_at = db.Column(db.DateTime(timezone=True))
+    api_token_hash = db.Column(db.String(64), unique=True, index=True)
 
     # <LOMBIK:COLUMNS>
     # </LOMBIK:COLUMNS>

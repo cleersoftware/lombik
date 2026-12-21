@@ -57,6 +57,21 @@ def auth_client(client, user):
 
 
 @pytest.fixture
+def api_headers(user):
+    """Headers with a personal API token for a normal user."""
+    from application.api import issue_token
+
+    return {"Authorization": f"Bearer {issue_token(user)}"}
+
+
+@pytest.fixture
+def admin_api_headers(admin):
+    from application.api import issue_token
+
+    return {"Authorization": f"Bearer {issue_token(admin)}"}
+
+
+@pytest.fixture
 def admin_client(client, admin):
     log_in(client, admin.email)
     return client

@@ -8,6 +8,10 @@ from application.responses import htmx, is_htmx
 from db import db
 
 
+def wants_json():
+    return request.path.startswith("/api/") or request.accept_mimetypes.best == "application/json"
+
+
 def register(app):
     @app.errorhandler(CSRFError)
     def csrf_error(error):
@@ -20,6 +24,8 @@ def register(app):
     def http_error(error):
         if error.code is None or error.code < 400:
             return error  # routing redirects etc.
+        if wants_json():
+            return {"error": error.description}, error.code
         if is_htmx():
             return htmx(toast=error.description, kind="error", status=error.code)
         return render_template("errors/error.html", code=error.code, title=error.name,
@@ -31,6 +37,8 @@ def register(app):
         log_error(error)
         if current_app.debug:
             raise error  # show the interactive debugger
+        if wants_json():
+            return {"error": "Something went wrong."}, 500
         if is_htmx():
             return htmx(toast="Something went wrong.", kind="error", status=500)
         return render_template("errors/error.html", code=500, title="Something went wrong",

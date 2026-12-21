@@ -43,7 +43,7 @@ tests.
 | `lombik migrate ["message"]` | Create and apply a migration from model changes. |
 | `lombik upgrade` / `lombik rollback` | Apply or undo migrations. |
 | `lombik superuser` | Create an owner account. |
-| `lombik users [role\|status\|password\|purge]` | Manage users. |
+| `lombik users [role\|status\|password\|token\|purge]` | Manage users and API tokens. |
 | `lombik stats` | Rows per table, users, recent errors. |
 | `lombik errors [show <id>\|clear]` | Unhandled exceptions, with tracebacks. |
 | `lombik seed <model> [count]` | Fake data that respects types, choices and foreign keys. |
@@ -79,6 +79,28 @@ lombik seed product 50
 
 ---
 
+## JSON API
+
+Add `--api` to `scaffold` or `crud` to get a JSON API next to the pages:
+
+```bash
+lombik scaffold part name:str! sku:str:unique stock:int --api
+lombik crud category --api          # add an API to pages that already exist
+lombik users token ann@example.com  # personal token, shown once (--revoke to remove)
+```
+
+| Method | URL | |
+|---|---|---|
+| GET | `/api/parts/?q=&sort=-created_at&page=2` | list, search, sort, paginate |
+| GET | `/api/parts/<id>` | one record |
+| POST | `/api/parts/` | create (validated by the same form as the HTML page) |
+| PATCH | `/api/parts/<id>` | update only the fields you send |
+| DELETE | `/api/parts/<id>` | delete |
+
+Requests use `Authorization: Bearer lk_...`, never the session cookie, so the API is
+safe from cross-site request forgery. Errors are JSON: `{"error": "...", "fields": {...}}`
+with 401, 403, 404, 409 or 422. `--admin` modules require an admin's token.
+
 ## What a new app looks like
 
 ```text
@@ -93,6 +115,7 @@ shop/
     charts.py            per_day, per_month, count_by, sum_by + the chart() template helper
     crud.py              choices_for, save, remove, reorder (drag & drop)
     responses.py         Result, redirect_to, htmx(), csv_response
+    api.py               token auth, JSON input/output for --api modules
     decorators.py        login_required, roles_required, admin_required
     mail.py              send_email(): console, smtp, resend or memory backends
     commands.py          the terminal admin (users, stats, errors, seed)

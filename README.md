@@ -129,6 +129,9 @@ shop/
     forms.py             tiny forms: fields render, coerce and validate themselves
     listing.py           ?q= search, ?sort= sort, pagination for any query
     charts.py            per_day, per_month, count_by, sum_by + the chart() template helper
+    filters.py           template filters: dates, words, numbers (see "Built-in helpers")
+    strings.py           plural, possessive, initials, random_words, random_code ...
+    calc.py              money, percentages, averages, moving averages
     crud.py              choices_for, save, remove, reorder (drag & drop)
     responses.py         Result, redirect_to, htmx(), csv_response
     api.py               token auth, JSON input/output for --api modules
@@ -144,6 +147,44 @@ shop/
   tests/                 pytest, with logged-in client fixtures
   Dockerfile, docker-compose.yml, Procfile, .env, .env.example
 ```
+
+---
+
+## Built-in helpers
+
+Small things every app ends up writing, already there.
+
+**Template filters**
+
+| | |
+|---|---|
+| `{{ order.created_at \| datetime }}` `\| date` `\| timeonly` `\| longdate` | `2026-03-04 14:30`, `2026-03-04`, `14:30`, `Wednesday, March 04` (in the user's time zone) |
+| `{{ order.created_at \| timesince }}` `{{ task.due \| timeuntil }}` | `3 hours ago`, `in 2 days`, `tomorrow` |
+| `{{ "car" \| pluralize }}` `{{ "car" \| pluralize(cars) }}` `{{ "mice" \| singularize }}` | `cars`, `car`/`cars` by count, `mouse` |
+| `{{ name \| possessive }}` `\| proper` `\| label` `\| initials` | `James'`, `First Name`, `First name`, `AK` |
+| `{{ tags \| sentence }}` `{{ email \| mask_email }}` `{{ text \| wordcount }}` | `red, green and blue`, `a***@example.com`, `128` |
+| `{{ "Hello, World!" \| normalize }}` | `hello_world` |
+| `{{ row.name \| highlight(request.args.q) }}` | the search term in `<mark>`, safely escaped |
+| `{{ 1234567 \| number }}` `\| compact` `{{ 3 \| ordinal }}` | `1,234,567`, `1.2M`, `3rd` |
+| `{{ 0.256 \| percent }}` `{{ size \| filesize }}` `{{ 3725 \| duration }}` | `26%`, `1.4 MB`, `1h 2m` |
+| `{{ settings \| json_nosort }}` | pretty JSON, keys kept in order |
+
+**In Python**
+
+```python
+from application.strings import plural, singular, possessive, initials, sentence, random_words, random_code
+random_words()                  # "brave-otter"   (invite links, project names, demo data)
+random_code(6)                  # "K7QX2M"        (vouchers, order references: no 0/O or 1/I/L)
+
+from application.calc import round_money, add_tax, split_evenly, percent_change, moving_average, cumulative
+add_tax(100, 0.21)              # Decimal("121.00")
+split_evenly(100, 3)            # [33.34, 33.33, 33.33], always adds up
+percent_change(80, 100)         # 0.25  ->  {{ change | percent }}
+moving_average(per_day(Order), 7)   # smooth a chart series
+cumulative(per_month(User))         # users over time
+```
+
+They're plain files in `application/`, so read them, change them, add your own.
 
 ---
 

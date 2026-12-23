@@ -252,7 +252,7 @@
     var best = null, bestLength = -1;
     root.querySelectorAll('a[href]').forEach(function (a) {
       a.removeAttribute('aria-current');
-      if (a.origin !== location.origin) return;
+      if (a.origin !== location.origin || a.closest('.lk-brand')) return;  // the logo is never "the current page"
       var path = a.pathname.replace(/\/+$/, '') || '/';
       var hit = path === here || (path !== '/' && here.indexOf(path + '/') === 0);
       if (hit && path.length > bestLength) { best = a; bestLength = path.length; }

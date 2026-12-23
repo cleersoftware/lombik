@@ -125,3 +125,58 @@ dl.details dd { margin: 0; }
   dl.details { grid-template-columns: 1fr; gap: 2px; }
   dl.details dd { margin-bottom: 12px; }
 }
+
+/* welcome: the home page of a new app (templates/core/home.html). Delete with it. */
+.welcome-hero { padding: 40px 0 56px; border-bottom: var(--hair) solid var(--line); }
+.welcome-logo { display: block; height: 56px; width: auto; color: var(--text); margin-bottom: 40px; }
+.welcome-hero h1 { font-size: 34px; letter-spacing: -.025em; }
+.welcome-lead { max-width: 560px; font-size: 16px; color: var(--muted); margin: 12px 0 28px; }
+.welcome-actions { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; margin: 0; }
+.welcome-actions [role="button"] { background: var(--accent); color: #fff; padding: 9px 18px; border-radius: 8px; font-weight: 500; }
+.welcome-actions [role="button"]:hover { background: var(--accent-strong); color: #fff; text-decoration: none; }
+.welcome-section { padding: 48px 0 8px; }
+.welcome-section > h2 { font-size: 18px; font-weight: 400; margin: 0 0 4px; }
+.welcome-section > .muted { margin: 0 0 24px; }
+.welcome-section h3 { font-size: 14px; font-weight: 500; margin: 0 0 6px; }
+.welcome-section p { margin: 0; }
+.welcome-section pre { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.welcome-section > h2 + :is(ol, dl) { margin-top: 20px; }
+
+/* the request path, drawn as connected steps */
+.welcome-flow { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px; }
+.welcome-flow li { position: relative; background: var(--surface); border-radius: 12px; padding: 18px 16px; font-size: 13px; }
+.welcome-flow li + li::before {
+  content: ""; position: absolute; left: -24px; top: 30px; width: 20px; height: var(--hair);
+  background: var(--accent);
+}
+.welcome-flow li + li::after {
+  content: ""; position: absolute; left: -9px; top: 27px; width: 6px; height: 6px;
+  border-top: var(--hair) solid var(--accent); border-right: var(--hair) solid var(--accent); transform: rotate(45deg);
+}
+.welcome-step { display: flex; align-items: center; gap: 8px; font-weight: 500; margin-bottom: 8px; }
+.welcome-step code { font-size: 13px; }
+.welcome-icon { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.welcome-flow p { color: var(--muted); }
+
+/* next steps, numbered */
+.welcome-steps { list-style: none; padding: 0; margin: 0; counter-reset: step; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; }
+.welcome-steps li { counter-increment: step; position: relative; padding-left: 40px; min-width: 0; }
+.welcome-steps li::before {
+  content: counter(step); position: absolute; left: 0; top: -2px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 12px; font-weight: 500;
+  background: var(--pastel-bad); color: var(--accent-ink);
+}
+
+/* where to look */
+.welcome-map { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin: 0; }
+.welcome-map > div { padding: 14px 0; border-top: var(--hair) solid var(--line); }
+.welcome-map dt { font-weight: 500; }
+.welcome-map dd { margin: 2px 0 0; color: var(--muted); }
+
+@media (max-width: 860px) {
+  .welcome-flow { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .welcome-flow li + li::before { left: 30px; top: -18px; width: var(--hair); height: 16px; }
+  .welcome-flow li + li::after { left: 27px; top: -9px; transform: rotate(135deg); }
+  .welcome-steps, .welcome-map { grid-template-columns: minmax(0, 1fr); }
+  .welcome-hero h1 { font-size: 28px; }
+}

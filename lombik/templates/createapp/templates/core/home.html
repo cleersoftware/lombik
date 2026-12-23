@@ -1,11 +1,70 @@
 {% extends "base.html" %}
-{% block title %}Home{% endblock %}
+{% block title %}Welcome{% endblock %}
+{#
+  The welcome page of a new lombik app. It's yours: replace it with your own home page.
+  Its styles are the "welcome" section at the end of static/css/app.css (delete them too).
+#}
 {% block content %}
-<h1>{% if current_user %}Hello, {{ current_user.username }}{% else %}Hello there{% endif %}</h1>
-<p>This is <code>templates/core/home.html</code>. Make it yours.</p>
+<section class="welcome-hero">
+    <svg class="welcome-logo" role="img" aria-label="lombik" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 188.46 52" fill="none"><g><path d="M31.4 0.59A25.97 25.97 0 1 0 50.97 18.84A2.31 2.31 0 0 0 46.52 20.12A21.35 21.35 0 1 1 30.44 5.12A2.31 2.31 0 0 0 31.4 0.59Z" fill="currentColor"/><path d="M10.92 31.72C10.92 27.04 14.82 22.88 18.46 22.88C20.54 22.88 21.74 23.92 23.04 25.27C25.58 27.87 28.08 29.85 31.2 29.85C34.48 29.85 37.44 27.35 41.08 27.35C43.47 27.35 44.62 28.81 43.78 30.47C40.98 36.4 34.84 42.43 26 42.43C17.16 42.43 10.92 37.44 10.92 31.72Z" fill="#FF6B5A"/><path d="M43.96 28.85C44.13 29.33 44.08 29.89 43.78 30.47C40.98 36.4 34.84 42.43 26 42.43C19.56 42.43 14.5 39.79 12.23 36.14C16.86 36.65 21.49 38.92 27.04 36.66C33.96 33.85 38.01 30.49 43.96 28.85Z" fill="#E54E3D"/><circle cx="37.54" cy="16.95" r="2.5" fill="#FF6B5A"/><circle cx="43.32" cy="8.11" r="3.33" fill="#FF6B5A"/></g><path d="M70.51 11.1V41.66H66V11.1ZM84.75 42.13Q81.53 42.13 79.12 40.65Q76.71 39.18 75.38 36.51Q74.05 33.84 74.05 30.32Q74.05 26.75 75.38 24.07Q76.71 21.4 79.12 19.92Q81.53 18.44 84.75 18.44Q87.99 18.44 90.4 19.92Q92.81 21.4 94.14 24.07Q95.48 26.75 95.48 30.32Q95.48 33.84 94.14 36.51Q92.81 39.18 90.4 40.65Q87.99 42.13 84.75 42.13ZM84.75 38.31Q86.84 38.31 88.21 37.22Q89.57 36.12 90.24 34.31Q90.9 32.49 90.9 30.32Q90.9 28.12 90.24 26.29Q89.57 24.45 88.21 23.35Q86.84 22.26 84.75 22.26Q82.68 22.26 81.33 23.35Q79.97 24.45 79.31 26.28Q78.64 28.1 78.64 30.32Q78.64 32.49 79.31 34.31Q79.97 36.12 81.33 37.22Q82.68 38.31 84.75 38.31ZM99.01 41.66V18.73H103.3L103.42 24.04H103.07Q103.56 22.09 104.59 20.84Q105.61 19.59 106.99 18.97Q108.36 18.34 109.86 18.34Q112.36 18.34 113.9 19.89Q115.44 21.44 115.97 24.21H115.4Q115.85 22.32 116.95 21.01Q118.06 19.69 119.63 19.02Q121.2 18.34 122.98 18.34Q125.01 18.34 126.66 19.22Q128.32 20.1 129.28 21.85Q130.24 23.59 130.24 26.19V41.66H125.73V26.65Q125.73 24.35 124.45 23.32Q123.17 22.3 121.43 22.3Q120.01 22.3 118.98 22.89Q117.96 23.49 117.41 24.54Q116.85 25.6 116.85 26.97V41.66H112.4V26.36Q112.4 24.51 111.22 23.41Q110.04 22.3 108.22 22.3Q106.97 22.3 105.89 22.88Q104.81 23.47 104.17 24.61Q103.52 25.74 103.52 27.4V41.66ZM146.23 42.11Q144.15 42.11 142.83 41.4Q141.51 40.69 140.76 39.75Q140.01 38.81 139.6 38.07H139.23V41.66H134.84V11.1H139.36V22.46H139.6Q140.01 21.74 140.74 20.8Q141.47 19.86 142.77 19.15Q144.07 18.44 146.23 18.44Q148.97 18.44 151.14 19.84Q153.3 21.23 154.55 23.88Q155.8 26.52 155.8 30.26Q155.8 33.95 154.57 36.6Q153.34 39.26 151.18 40.68Q149.01 42.11 146.23 42.11ZM145.22 38.27Q147.19 38.27 148.52 37.21Q149.86 36.14 150.52 34.32Q151.19 32.49 151.19 30.21Q151.19 27.96 150.52 26.16Q149.86 24.37 148.53 23.32Q147.21 22.28 145.22 22.28Q143.29 22.28 141.96 23.27Q140.63 24.27 139.95 26.04Q139.27 27.81 139.27 30.21Q139.27 32.59 139.96 34.41Q140.65 36.22 141.98 37.25Q143.31 38.27 145.22 38.27ZM159.34 41.66V18.73H163.85V41.66ZM161.61 15.22Q160.44 15.22 159.61 14.44Q158.78 13.66 158.78 12.56Q158.78 11.43 159.61 10.65Q160.44 9.87 161.61 9.87Q162.78 9.87 163.62 10.65Q164.46 11.43 164.46 12.56Q164.46 13.66 163.62 14.44Q162.78 15.22 161.61 15.22ZM172.61 33.93V28.41H173.37L182.41 18.73H187.83L177.47 29.82H176.71ZM168.45 41.66V11.1H172.96V41.66ZM182.89 41.66 174.74 30.83 177.86 27.63 188.46 41.66Z" fill="currentColor"/></svg>
+    <h1>{% if current_user %}Welcome back, {{ current_user.username }}.{% else %}{{ app_name }} is up and running.{% endif %}</h1>
+    <p class="welcome-lead">A Flask + HTMX app with login, security and a design you can change, written by lombik.
+        Everything else is a command away.</p>
+    <p class="welcome-actions">
+        {% if current_user %}
+        <a role="button" href="{{ url_for('auth_bp.account') }}">Your account</a>
+        {% elif config.ALLOW_REGISTRATION %}
+        <a role="button" href="{{ url_for('auth_bp.register') }}">Create an account</a>
+        <a href="{{ url_for('auth_bp.login') }}">Log in</a>
+        {% else %}
+        <a role="button" href="{{ url_for('auth_bp.login') }}">Log in</a>
+        {% endif %}
+        <a href="https://github.com/cleersoftware/lombik#readme" rel="noopener">Read the docs</a>
+    </p>
+</section>
 
-<h2>Next steps</h2>
-<pre><code>lombik scaffold task title:str! done:bool due:date   # model + CRUD + migration
-lombik seed task 20                                  # some fake data
-lombik superuser                                     # an owner account</code></pre>
+<section class="welcome-section" aria-labelledby="welcome-flow">
+    <h2 id="welcome-flow">How a page gets to you</h2>
+    <p class="muted">Every request takes the same path through your project. Each step is a folder you own.</p>
+    <ol class="welcome-flow">
+        <li><span class="welcome-step"><svg class="welcome-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></svg>Browser</span>
+            <p>Asks for <code>/tasks/</code>. HTMX swaps in just the part that changed.</p></li>
+        <li><span class="welcome-step"><svg class="welcome-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h9a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h11"/><circle cx="19" cy="20" r="0.6"/></svg><code>blueprints/</code></span>
+            <p>Routes. Each feature is a folder; <code>pages.py</code> handles the URL.</p></li>
+        <li><span class="welcome-step"><svg class="welcome-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><code>models/</code></span>
+            <p>Your data as Python classes. Migrations keep the database in step.</p></li>
+        <li><span class="welcome-step"><svg class="welcome-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg><code>templates/</code></span>
+            <p>Jinja HTML. <code>base.html</code> is the frame around every page.</p></li>
+        <li><span class="welcome-step"><svg class="welcome-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.5-1.6 0-1.3-1-1.6-1-2.6 0-.9.7-1.3 1.6-1.3H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg><code>static/</code></span>
+            <p>The look. <code>css/app.css</code> is yours to change or replace.</p></li>
+    </ol>
+</section>
+
+<section class="welcome-section" aria-labelledby="welcome-next">
+    <h2 id="welcome-next">Next steps</h2>
+    <ol class="welcome-steps">
+        <li><h3>Create the owner account</h3>
+            <pre><code>lombik superuser</code></pre></li>
+        <li><h3>Add your first feature</h3>
+            <p class="muted">Model, migration, list/search/edit pages, a menu link and tests.</p>
+            <pre><code>lombik scaffold task title:str! done:bool due:date</code></pre></li>
+        <li><h3>Fill it with sample data</h3>
+            <pre><code>lombik seed task 20</code></pre></li>
+        <li><h3>Building your own UI?</h3>
+            <p class="muted">Just the model and a JSON API, nothing added to your pages.</p>
+            <pre><code>lombik scaffold task title:str! --api --noui</code></pre></li>
+    </ol>
+</section>
+
+<section class="welcome-section" aria-labelledby="welcome-where">
+    <h2 id="welcome-where">Where to look</h2>
+    <dl class="welcome-map">
+        <div><dt><code>templates/core/home.html</code></dt><dd>This page. Make it your home page.</dd></div>
+        <div><dt><code>static/css/app.css</code></dt><dd>Colours, type and spacing.</dd></div>
+        <div><dt><code>.env</code> and <code>config.py</code></dt><dd>Settings: database, email, secret key.</dd></div>
+        <div><dt><code>application/</code></dt><dd>The runtime: auth, forms, security, charts. Your code now.</dd></div>
+        <div><dt><code>tests/</code></dt><dd>Run them all with <code>lombik test</code>.</dd></div>
+        <div><dt><code>lombik --help</code></dt><dd>Every command, from <code>relate</code> to <code>destroy</code>.</dd></div>
+    </dl>
+</section>
 {% endblock %}

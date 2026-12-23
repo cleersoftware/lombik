@@ -20,6 +20,20 @@ def register(app):
         return render_template("errors/error.html", code=400, title="Session expired",
                                message="Reload the page and try again."), 400
 
+    @app.errorhandler(429)
+    def too_many_requests(error):
+        retry = _retry_after()
+        if wants_json():
+            response = {"error": "Too many requests", "retry_after": retry}, 429
+        elif is_htmx():
+            response = htmx(toast="Slow down a little, then try again.", kind="error", status=429)
+        else:
+            response = render_template("errors/error.html", code=429, title="Slow down",
+                                       message=f"That was a lot of requests. Try again in {retry} seconds."), 429
+        response = current_app.make_response(response)
+        response.headers["Retry-After"] = str(retry)
+        return response
+
     @app.errorhandler(HTTPException)
     def http_error(error):
         if error.code is None or error.code < 400:
@@ -43,6 +57,18 @@ def register(app):
             return htmx(toast="Something went wrong.", kind="error", status=500)
         return render_template("errors/error.html", code=500, title="Something went wrong",
                                message="We've logged the problem."), 500
+
+
+def _retry_after():
+    """Seconds until the limit that was hit resets."""
+    import time
+
+    from application.extensions import limiter
+
+    try:
+        return max(1, int(limiter.current_limit.reset_at - time.time()))
+    except Exception:
+        return 60
 
 
 def log_error(error):

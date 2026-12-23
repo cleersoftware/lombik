@@ -8,9 +8,11 @@ import models  # noqa: E402,F401  (registers every model with SQLAlchemy)
 from application import commands, errors, extensions, filters, hooks, modules  # noqa: E402
 
 
-def create_app(env=None):
+def create_app(env=None, **overrides):
+    """create_app("test", RATELIMIT_ENABLED=True): any setting can be overridden, handy in tests."""
     app = Flask(__name__)
     config.load(app, env)
+    app.config.update(overrides)
 
     extensions.register(app)
     hooks.register(app)

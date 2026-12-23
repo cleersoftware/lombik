@@ -118,7 +118,10 @@ MAIL_FROM=no-reply@example.com
 # MAIL_USE_TLS=true
 # RESEND_API_KEY=
 
-# REDIS_URL=redis://localhost:6379/0   # shared rate limits across servers (pip install redis)
+# REDIS_URL=redis://localhost:6379/0   # optional: share rate limits and the cache across workers (lombik add redis)
+# RATELIMIT_DEFAULT=300 per minute     # every page, per user or IP
+# API_RATELIMIT=120 per minute         # JSON API, per token
+# CACHE_SECONDS=300                    # default @cache.memoize timeout
 # TRUSTED_PROXIES=1                    # reverse proxies in front of the app (default 1 in production)
 # ALLOW_REGISTRATION=true
 # SESSION_DAYS=30
@@ -152,6 +155,54 @@ def create_app(target, name, database):
         "MAIL_BACKEND=console\n",
         encoding="utf-8",
     )
+
+
+# ------------------------------------------------------------------- redis
+REDIS_SERVICE = """  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+"""
+
+
+def add_redis(root):
+    """Optional Redis: shared rate limits and cache. Returns the changes made (empty if already set up)."""
+    root = Path(root)
+    changes = []
+
+    req = root / "requirements.txt"
+    text = req.read_text(encoding="utf-8") if req.exists() else ""
+    if not re.search(r"^redis\b", text, re.M | re.I):
+        req.write_text(text.rstrip("\n") + "\nredis>=5.0\n", encoding="utf-8")
+        changes.append("requirements.txt: redis")
+
+    compose = root / "docker-compose.yml"
+    if compose.exists():
+        text = compose.read_text(encoding="utf-8")
+        if "redis:" not in text and text.startswith("services:\n"):
+            text = text.replace("services:\n", "services:\n" + REDIS_SERVICE, 1)
+            text = re.sub(r"(\n(\s+)TRUSTED_PROXIES: [^\n]*\n)", r"\1\2REDIS_URL: redis://redis:6379/0\n", text, count=1)
+            if "    depends_on:\n" in text:
+                text = text.replace("    depends_on:\n", "    depends_on:\n      redis:\n        condition: service_healthy\n", 1)
+            else:
+                text = text.replace("    volumes:\n      - appdata", "    depends_on:\n      redis:\n"
+                                    "        condition: service_healthy\n    volumes:\n      - appdata", 1)
+            compose.write_text(text, encoding="utf-8")
+            changes.append("docker-compose.yml: redis service, REDIS_URL for web")
+
+    example = root / ".env.example"
+    if example.exists():
+        text = example.read_text(encoding="utf-8")
+        if "\nREDIS_URL=" not in text:
+            line = "REDIS_URL=redis://localhost:6379/0   # shared rate limits and cache (docker run -p 6379:6379 redis:7-alpine)"
+            new = re.sub(r"^# ?REDIS_URL=.*$", line, text, count=1, flags=re.M)
+            example.write_text(new if new != text else text.rstrip("\n") + "\n" + line + "\n", encoding="utf-8")
+            changes.append(".env.example: REDIS_URL")
+    return changes
 
 
 # ------------------------------------------------------------------ models

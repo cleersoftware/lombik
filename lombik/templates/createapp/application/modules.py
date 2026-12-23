@@ -8,6 +8,8 @@ from pathlib import Path
 
 from flask import Blueprint
 
+from application.extensions import limit_api_blueprint
+
 
 def register(app):
     root = Path(app.root_path) / "blueprints"
@@ -22,4 +24,6 @@ def register(app):
                 prefix = value.url_prefix
                 if prefix is None:
                     prefix = "" if folder.name == "core" else f"/{folder.name}"
+                if (prefix or "").startswith("/api"):
+                    limit_api_blueprint(value)  # API_RATELIMIT per token
                 app.register_blueprint(value, url_prefix=prefix)

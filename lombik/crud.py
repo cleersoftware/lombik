@@ -119,7 +119,7 @@ def _sample(f):
     return sample[: f["length"]] if f["length"] and kind == "str" else sample
 
 
-def build(root, model, guard="login", api=False):
+def build(root, model, guard="login", api=False, ui=True):
     class_name = model.__name__
     snake = to_snake(class_name)
     module = plural(snake)
@@ -218,18 +218,22 @@ def build(root, model, guard="login", api=False):
         return text
 
     api_bp = f"{module}_api_bp"
-    init = f'from flask import Blueprint\n\n{bp} = Blueprint("{bp}", __name__)\n'
+    init = "from flask import Blueprint\n\n"
+    if ui:
+        init += f'{bp} = Blueprint("{bp}", __name__)\n'
     if api:
         init += f'{api_bp} = Blueprint("{api_bp}", __name__, url_prefix="/api/{module}")\n'
-    files = {
-        f"blueprints/{module}/__init__.py": init,
-        f"blueprints/{module}/forms.py": render("forms.py.tpl"),
-        f"blueprints/{module}/pages.py": render("pages.py.tpl"),
-        f"templates/{module}/index.html": render("index.html.tpl"),
-        f"templates/{module}/detail.html": render("detail.html.tpl"),
-        f"templates/{module}/form.html": render("form.html.tpl"),
-        f"tests/test_{module}.py": render("test.py.tpl", test_tokens),
-    }
+    files = {f"blueprints/{module}/__init__.py": init}
+    if ui or api:
+        files[f"blueprints/{module}/forms.py"] = render("forms.py.tpl")  # the API validates with it too
+    if ui:
+        files.update({
+            f"blueprints/{module}/pages.py": render("pages.py.tpl"),
+            f"templates/{module}/index.html": render("index.html.tpl"),
+            f"templates/{module}/detail.html": render("detail.html.tpl"),
+            f"templates/{module}/form.html": render("form.html.tpl"),
+            f"tests/test_{module}.py": render("test.py.tpl", test_tokens),
+        })
     if api:
         headers = "admin_api_headers" if guard == "admin" else "api_headers"
         api_fields = ["id"] + [f["name"] for f in fields] + [c for c in ("created_at", "updated_at") if c in columns]
@@ -242,37 +246,43 @@ def build(root, model, guard="login", api=False):
         extra = {"__API_BP__": api_bp, "__API_FIELDS__": ", ".join(json.dumps(c) for c in api_fields),
                  "__API_ADMIN__": "(admin=True)" if guard == "admin" else "",
                  "__HEADERS__": headers, "__INVALID_TEST__": api_invalid}
-        files[f"blueprints/{module}/api.py"] = render("api.py.tpl", extra)
+        api_code = render("api.py.tpl", extra)
+        if not ui:
+            api_code = api_code.replace("from .pages import SEARCH\n",
+                                        "\nSEARCH = [" + tokens["__SEARCH__"] + "]  # searched with ?q=\n")
+        files[f"blueprints/{module}/api.py"] = api_code
         files[f"tests/test_{module}_api.py"] = render("test_api.py.tpl", {**test_tokens, **extra})
     return module, files
 
 
-def generate(root, name, guard="login", nav=True, force=False, api=False):
+def generate(root, name, guard="login", nav=True, force=False, api=False, ui=True):
+    if not ui and not api:
+        raise click.ClickException("Nothing to generate: --noui needs --api (or use `lombik model` for just the model).")
     if api and not (Path(root) / "application" / "api.py").exists():
         raise click.ClickException("This app predates --api. Run `lombik update` first to add application/api.py.")
     _, db = load_app(root)
     model = find_model(db, name)
     if model is None:
         raise click.ClickException(f"No model called {name}. Create it with: lombik model {name} title:str!")
-    module, files = build(root, model, guard, api=api)
-    folder = Path(root) / "blueprints" / module
-    if folder.exists() and not force:
-        if api and not (folder / "api.py").exists():
-            # Add the API to pages that already exist, leaving them untouched.
-            init = folder / "__init__.py"
-            text = init.read_text(encoding="utf-8")
-            line = [l for l in files[f"blueprints/{module}/__init__.py"].splitlines() if "_api_bp" in l][0]
-            if "_api_bp" not in text:
-                init.write_text(text.rstrip("\n") + "\n" + line + "\n", encoding="utf-8")
-            files = {k: v for k, v in files.items() if k.endswith(("/api.py", "_api.py"))}
-            for relative, content in files.items():
-                (Path(root) / relative).write_text(content, encoding="utf-8")
-            return module, list(files)
-        raise click.ClickException(f"blueprints/{module} already exists (use --force to overwrite).")
+    module, files = build(root, model, guard, api=api, ui=ui)
+    root = Path(root)
+    init_rel = f"blueprints/{module}/__init__.py"
+    if (root / init_rel).exists() and not force:
+        # The module exists: add only what's missing (an API next to pages, or pages next to an API),
+        # leaving every file that's already there untouched.
+        missing = {k: v for k, v in files.items() if k != init_rel and not (root / k).exists()}
+        if not missing:
+            raise click.ClickException(f"blueprints/{module} already exists (use --force to overwrite).")
+        init = root / init_rel
+        text = init.read_text(encoding="utf-8")
+        added = [l for l in files[init_rel].splitlines() if "= Blueprint(" in l and l.split(" =")[0] not in text]
+        if added:
+            init.write_text(text.rstrip("\n") + "\n" + "\n".join(added) + "\n", encoding="utf-8")
+        files = missing
     for relative, content in files.items():
-        path = Path(root) / relative
+        path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
-    if nav:
-        add_nav_link(Path(root), f"{module}_bp.index", title(module), guard=guard if guard != "public" else None)
+    if nav and ui and f"blueprints/{module}/pages.py" in files:
+        add_nav_link(root, f"{module}_bp.index", title(module), guard=guard if guard != "public" else None)
     return module, list(files)

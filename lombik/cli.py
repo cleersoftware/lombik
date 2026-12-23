@@ -42,7 +42,8 @@ def cli():
 @click.option("--db", "database", type=click.Choice(["postgres", "mysql", "sqlite"]), default="postgres",
               show_default=True, help="Production database. Development always uses a local SQLite file.")
 @click.option("--no-init", is_flag=True, help="Don't create the database and first migration.")
-def new(name, database, no_init):
+@click.option("--redis", is_flag=True, help="Add Redis (shared rate limits and cache) to requirements and docker-compose.")
+def new(name, database, no_init, redis):
     """Create a new app in folder NAME."""
     target = Path.cwd() / name
     if target.exists():
@@ -50,6 +51,9 @@ def new(name, database, no_init):
     app_name = Path(name).name.replace("_", " ").replace("-", " ").title()
     generate.create_app(target, app_name, database)
     ok(f"Created {name}/ ({database} in production, SQLite locally)")
+    if redis:
+        generate.add_redis(target)
+        ok("Redis added: docker compose runs it; locally the app uses memory until you set REDIS_URL in .env")
 
     if not no_init:
         steps = (["db", "init"], ["db", "migrate", "-m", "initial"], ["db", "upgrade"])
@@ -75,6 +79,34 @@ Then build something:
 
 
 cli.add_command(new, "createapp")  # old name still works
+
+
+@cli.group()
+def add():
+    """Add an optional service to an existing app."""
+
+
+@add.command("redis")
+@click.option("--no-install", is_flag=True, help="Only change the files, don't pip install redis.")
+def add_redis(no_install):
+    """Share rate limits and the cache across workers and servers.
+
+    Without Redis everything still works: rate limits and the cache live in memory, per worker.
+    """
+    root = find_root()
+    changes = generate.add_redis(root)
+    for change in changes:
+        ok(change)
+    if not changes:
+        ok("Redis is already set up")
+    if not no_install:
+        result = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "redis>=5.0"], capture_output=True, text=True)
+        if result.returncode == 0:
+            ok("Installed the redis package")
+        else:
+            hint("Couldn't pip install redis here. Run: pip install -r requirements.txt")
+    hint("Production: docker compose up runs Redis for you, or set REDIS_URL from your host's Redis add-on.\n"
+         "  Locally (optional): docker run -p 6379:6379 redis:7-alpine, then REDIS_URL=redis://localhost:6379/0 in .env")
 
 
 @cli.command()

@@ -38,11 +38,12 @@ tests.
 
 | Command | What it does |
 |---|---|
-| `lombik new <name> [--db postgres\|mysql\|sqlite]` | New app. Local dev uses SQLite; `--db` sets production (driver + docker-compose). |
+| `lombik new <name> [--db postgres\|mysql\|sqlite] [--redis]` | New app. Local dev uses SQLite; `--db` sets production (driver + docker-compose). `--redis` adds Redis. |
 | `lombik run` | Dev server with reload and debugger. |
 | `lombik scaffold <model> <fields...>` | Model + migration + CRUD pages + menu link + tests. `--api` adds a JSON API, `--noui` leaves out the pages. |
 | `lombik model <model> <fields...>` | Just the model. |
 | `lombik crud <model> [--api] [--noui]` | CRUD pages and/or an API for an existing model. Adds what's missing to a module that exists. |
+| `lombik add redis` | Optional Redis for shared rate limits and cache: package, docker-compose service, `REDIS_URL`. |
 | `lombik update [--dry-run]` | Bring an existing app's framework files up to the installed lombik. Never overwrites your edits. |
 | `lombik destroy <model> [--keep-model]` | Undo a scaffold: pages, templates, tests, menu link and the model. Refuses if other models still point to it. |
 | `lombik relate <parent> <child> [one-to-many\|one-to-one\|many-to-many] [--as name]` | Link two models. |
@@ -135,7 +136,7 @@ shop/
     crud.py              choices_for, save, remove, reorder (drag & drop)
     responses.py         Result, redirect_to, htmx(), csv_response
     api.py               token auth, JSON input/output for --api modules
-    decorators.py        login_required, roles_required, admin_required
+    decorators.py        login_required, roles_required, admin_required, rate_limit, cached_page
     mail.py              send_email(): console, smtp, resend or memory backends
     commands.py          the terminal admin (users, stats, errors, seed)
   blueprints/            one folder per feature, registered automatically
@@ -401,8 +402,12 @@ tricky migration.
 - **Sessions:** signed cookies (HttpOnly, SameSite=Lax, Secure in production)
   that work with any number of workers. Changing a password logs out every
   other session.
-- **Login:** rate limits, account lockout, timing-safe checks and generic
-  errors, so nobody can probe which emails have accounts.
+- **Rate limits:** every page has a default limit per user or IP (300 a minute),
+  login and password pages much stricter ones, and the JSON API a limit per token
+  (120 a minute). Too many requests get a 429 "Slow down" page, or JSON with
+  `retry_after` from the API. See "Rate limits and caching".
+- **Login:** account lockout, timing-safe checks and generic errors, so nobody
+  can probe which emails have accounts.
 - **Password reset:** tokens are random, single use, expire after 30 minutes,
   and only their SHA-256 is stored.
 - **Redirects and exports:** `?next=` only allows same-site paths. CSV exports
@@ -413,6 +418,49 @@ tricky migration.
 
 Using a CDN or analytics? Allow it in `CONTENT_SECURITY_POLICY` (`config.py` or `.env`).
 
+## Rate limits and caching
+
+```python
+from application.decorators import rate_limit, cached_page
+from application.extensions import cache
+
+@reports_bp.post("/export")
+@login_required
+@rate_limit("5 per minute")          # per user, or per IP when logged out; per="ip" to always use the IP
+def export(): ...
+
+@core_bp.get("/pricing")
+@cached_page(300)                    # public pages: served from the cache for 5 minutes
+def pricing(): ...
+
+@cache.memoize(600)                  # any function, cached per argument
+def team_stats(team_id): ...
+
+cache.delete_memoized(team_stats, team.id)   # clear it when the data changes
+```
+
+`@cached_page` only caches for visitors who aren't logged in, and only successful
+GET requests, so nobody ever sees someone else's page. Each visitor still gets
+their own CSRF token, so forms on a cached page keep working. For data that
+belongs to one user, cache the function with `@cache.memoize` instead.
+
+Change the defaults in `.env`: `RATELIMIT_DEFAULT=300 per minute`,
+`API_RATELIMIT=120 per minute`, `CACHE_SECONDS=300`. Caching is off in tests.
+
+**Redis is optional.** Without it, rate limits and the cache are kept in memory,
+which is right for development and fine for a single server. In memory, though,
+each worker keeps its own counts and cache, and both reset on restart. To share
+them across workers and servers:
+
+```bash
+lombik add redis          # adds the redis package, a Redis service in docker-compose.yml and REDIS_URL
+lombik new shop --redis   # or start with it
+```
+
+Then set `REDIS_URL` (your host's Redis add-on, or `docker compose up` runs one).
+If Redis goes down, the app keeps working: rate limits fall back to memory, and
+cached functions simply run uncached.
+
 ## Deploying
 
 ```bash
@@ -421,8 +469,9 @@ docker compose up --build     # app + the database you picked, migrations run on
 
 The `Dockerfile` runs `flask db upgrade` and then gunicorn as a non-root user,
 which works on Railway, Render, Fly and similar hosts. Set `SECRET_KEY` and
-`DATABASE_URL`. The `Procfile` covers Heroku-style hosts. Set `REDIS_URL` when
-you run more than one server, so rate limits are shared.
+`DATABASE_URL`. The `Procfile` covers Heroku-style hosts. Optionally set
+`REDIS_URL` (`lombik add redis`) so rate limits and the cache are shared by
+every worker and server.
 
 ## Upgrading from 4.x
 

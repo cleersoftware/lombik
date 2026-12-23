@@ -100,10 +100,21 @@ def load(app, name=None):
         WTF_CSRF_ENABLED=name != "test",
         WTF_CSRF_TIME_LIMIT=None,  # token lives as long as the session
 
-        # Rate limiting. Set REDIS_URL when running more than one server.
+        # Rate limiting: in memory, or shared through Redis when REDIS_URL is set.
+        # Every page gets RATELIMIT_DEFAULT per user (or IP); login and password pages are stricter;
+        # the JSON API gets API_RATELIMIT per token. Add your own with @rate_limit("5 per minute").
         RATELIMIT_ENABLED=name != "test",
         RATELIMIT_STORAGE_URI=env("REDIS_URL", "memory://"),
         RATELIMIT_HEADERS_ENABLED=True,
+        RATELIMIT_DEFAULT=env("RATELIMIT_DEFAULT", "300 per minute"),
+        API_RATELIMIT=env("API_RATELIMIT", "120 per minute"),
+
+        # Cache (@cache.memoize, @cached_page): in memory, or Redis when REDIS_URL is set. Off in tests.
+        REDIS_URL=env("REDIS_URL"),
+        CACHE_TYPE="NullCache" if name == "test" else ("RedisCache" if env("REDIS_URL") else "SimpleCache"),
+        CACHE_REDIS_URL=env("REDIS_URL"),
+        CACHE_DEFAULT_TIMEOUT=int(env("CACHE_SECONDS", 300)),
+        CACHE_NO_NULL_WARNING=True,
 
         # Security headers (see application/hooks.py)
         CONTENT_SECURITY_POLICY=env("CONTENT_SECURITY_POLICY", CSP),

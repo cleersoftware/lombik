@@ -131,3 +131,12 @@ def test_destroy_refuses_when_other_models_depend_on_it(project):
     assert bad.returncode != 0 and "foreign key" in bad.stderr
     bad = subprocess.run(LOMBIK + ["destroy", "user", "--yes"], cwd=project, capture_output=True, text=True, env=env)
     assert bad.returncode != 0 and "part of lombik" in bad.stderr
+
+
+def test_add_redis_is_optional_and_idempotent(project):
+    run(LOMBIK + ["add", "redis", "--no-install"], project)
+    compose = (project / "docker-compose.yml").read_text()
+    assert "redis:7-alpine" in compose and "REDIS_URL: redis://redis:6379/0" in compose
+    assert "redis>=" in (project / "requirements.txt").read_text()
+    assert "Redis is already set up" in run(LOMBIK + ["add", "redis", "--no-install"], project)
+    assert compose == (project / "docker-compose.yml").read_text()

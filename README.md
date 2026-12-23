@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/cleersoftware/lombik/main/docs/logo/lombik-mark-dark.svg">
+    <img src="https://raw.githubusercontent.com/cleersoftware/lombik/main/docs/logo/lombik-mark.svg" alt="lombik" width="96" height="96">
+  </picture>
+</p>
+
 # Lombik
 
 Build Flask + HTMX apps from the terminal. Lombik writes the boilerplate
@@ -33,9 +40,9 @@ tests.
 |---|---|
 | `lombik new <name> [--db postgres\|mysql\|sqlite]` | New app. Local dev uses SQLite; `--db` sets production (driver + docker-compose). |
 | `lombik run` | Dev server with reload and debugger. |
-| `lombik scaffold <model> <fields...>` | Model + migration + CRUD pages + menu link + tests. |
+| `lombik scaffold <model> <fields...>` | Model + migration + CRUD pages + menu link + tests. `--api` adds a JSON API, `--noui` leaves out the pages. |
 | `lombik model <model> <fields...>` | Just the model. |
-| `lombik crud <model>` | CRUD pages for an existing model. |
+| `lombik crud <model> [--api] [--noui]` | CRUD pages and/or an API for an existing model. Adds what's missing to a module that exists. |
 | `lombik update [--dry-run]` | Bring an existing app's framework files up to the installed lombik. Never overwrites your edits. |
 | `lombik destroy <model> [--keep-model]` | Undo a scaffold: pages, templates, tests, menu link and the model. Refuses if other models still point to it. |
 | `lombik relate <parent> <child> [one-to-many\|one-to-one\|many-to-many] [--as name]` | Link two models. |
@@ -88,6 +95,14 @@ Add `--api` to `scaffold` or `crud` to get a JSON API next to the pages:
 lombik scaffold part name:str! sku:str:unique stock:int --api
 lombik crud category --api          # add an API to pages that already exist
 lombik users token ann@example.com  # personal token, shown once (--revoke to remove)
+```
+
+Building your own UI? `--noui` skips the pages, templates and menu link, so
+nothing touches your `base.html`. You get the model, migration, API and its tests:
+
+```bash
+lombik scaffold part name:str! sku:str:unique --api --noui
+lombik crud part                    # changed your mind: add the pages next to the API
 ```
 
 | Method | URL | |

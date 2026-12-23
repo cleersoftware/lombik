@@ -50,15 +50,33 @@ def test_build_features_and_run_app_tests(project):
     run(LOMBIK + ["module", "billing"], project)
     run(LOMBIK + ["page", "billing", "invoices"], project)
 
+    # --noui: an API with no pages, templates or menu link
+    run(LOMBIK + ["scaffold", "gadget", "name:str!", "size:int", "--api", "--noui"], project)
+    assert not (project / "templates" / "gadgets").exists()
+    assert not (project / "blueprints" / "gadgets" / "pages.py").exists()
+    assert "gadgets_bp" not in (project / "templates" / "base.html").read_text()
+    # ...then pages added later, next to the API that's already there
+    run(LOMBIK + ["scaffold", "part", "label:str!", "--api", "--no-ui"], project)
+    api_before = (project / "blueprints" / "parts" / "api.py").read_text()
+    run(LOMBIK + ["crud", "part"], project)
+    assert (project / "templates" / "parts" / "index.html").exists()
+    assert (project / "blueprints" / "parts" / "api.py").read_text() == api_before
+    assert "parts_bp = Blueprint" in (project / "blueprints" / "parts" / "__init__.py").read_text()
+    # --noui without --api is just the model and its migration
+    run(LOMBIK + ["scaffold", "widget", "name:str", "--noui"], project)
+    assert (project / "models" / "widgets.py").exists() and not (project / "blueprints" / "widgets").exists()
+
     run(LOMBIK + ["seed", "category", "3"], project)
     run(LOMBIK + ["seed", "product", "10"], project)
     assert "products" in run(LOMBIK + ["stats"], project)
     routes = run(LOMBIK + ["routes"], project)
     assert "/billing/invoices" in routes and "/products/<id>/edit" in routes
     assert "/api/products/<id>" in routes and "/api/categories/" in routes
+    assert "/api/gadgets/<id>" in routes and "/gadgets/" not in routes.replace("/api/gadgets/", "")
+    assert "/parts/<id>/edit" in routes and "/api/parts/" in routes
 
     base = (project / "templates" / "base.html").read_text()
-    assert "products_bp.index" in base and "billing_bp.index" in base
+    assert "products_bp.index" in base and "billing_bp.index" in base and "parts_bp.index" in base
 
     output = run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"], project)
     assert "failed" not in output and "error" not in output.lower(), output
